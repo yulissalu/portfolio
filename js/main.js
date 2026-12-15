@@ -498,3 +498,43 @@ document.querySelectorAll(".project-grid .video .play-btn").forEach((btn) => {
     btn.hidden = true;
   });
 });
+
+// ---------- Minimal player: thin seek bar + sound toggle, no native controls ----------
+document.querySelectorAll(".mini-player").forEach((box) => {
+  const video = box.querySelector("video");
+  const sound = box.querySelector(".mp-sound");
+  const bar = box.querySelector(".mp-bar");
+  const fill = box.querySelector(".mp-fill");
+  const setSound = (on) => {
+    video.muted = !on;
+    sound.textContent = on ? "Sound on" : "Sound off";
+    sound.setAttribute("aria-pressed", String(on));
+    if (video.paused) { const p = video.play(); if (p) p.catch(() => {}); }
+  };
+  sound.addEventListener("click", (e) => { e.stopPropagation(); setSound(video.muted); });
+  video.addEventListener("click", () => setSound(video.muted));
+  video.addEventListener("timeupdate", () => {
+    const p = video.duration ? video.currentTime / video.duration : 0;
+    fill.style.width = (p * 100).toFixed(2) + "%";
+    bar.setAttribute("aria-valuenow", String(Math.round(p * 100)));
+  });
+  const seekTo = (x) => {
+    const r = bar.getBoundingClientRect();
+    if (video.duration) video.currentTime = Math.min(1, Math.max(0, (x - r.left) / r.width)) * video.duration;
+  };
+  let dragging = false;
+  bar.addEventListener("pointerdown", (e) => { dragging = true; bar.setPointerCapture(e.pointerId); seekTo(e.clientX); });
+  bar.addEventListener("pointermove", (e) => { if (dragging) seekTo(e.clientX); });
+  bar.addEventListener("pointerup", () => { dragging = false; });
+  bar.addEventListener("keydown", (e) => {
+    if (!video.duration) return;
+    if (e.key === "ArrowRight") video.currentTime = Math.min(video.duration, video.currentTime + 5);
+    if (e.key === "ArrowLeft") video.currentTime = Math.max(0, video.currentTime - 5);
+  });
+  // Play (muted) only while on screen.
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(([en]) => {
+      if (en.isIntersecting) { const p = video.play(); if (p) p.catch(() => {}); } else video.pause();
+    }, { threshold: 0.25 }).observe(video);
+  }
+});
