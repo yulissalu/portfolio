@@ -567,6 +567,66 @@ html.lenis, html.lenis body { height: auto; }
 .about-links { display: flex; flex-wrap: wrap; gap: 8px 24px; }
 .about-links a { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
 .about-links a:hover { opacity: 0.6; }
+/* ---------- Case study (Docket) ---------- */
+.case-study { display: flex; flex-direction: column; }
+.cs-intro, .cs-section { padding: 90px 64px 0; }
+.case-study > :last-child { padding-bottom: 90px; }
+.cs-heading { grid-column: span 2; display: flex; flex-direction: column; gap: 10px; }
+.cs-heading h2 { user-select: none; }
+.cs-num { font-variant-numeric: tabular-nums; }
+.cs-icon { display: flex; justify-content: center; }
+.cs-body { grid-column: span 3; display: flex; flex-direction: column; gap: 28px; min-width: 0; }
+.cs-body strong { font-weight: 500; }
+.cs-note { font-size: 16px; line-height: 1.35; }
+.cs-index { list-style: none; margin: 0; padding: 0; counter-reset: cs; display: flex; flex-direction: column; border-top: 1px solid var(--line, rgba(127,127,127,0.25)); }
+.cs-index li { counter-increment: cs; border-bottom: 1px solid var(--line, rgba(127,127,127,0.25)); }
+.cs-index a { display: flex; gap: 20px; padding: 12px 0; font-size: 20px; color: inherit; text-decoration: none; }
+.cs-index a::before { content: counter(cs, decimal-leading-zero); color: var(--muted); font-variant-numeric: tabular-nums; }
+.cs-index a:hover { opacity: 0.6; }
+.cs-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.cs-stats > div { display: flex; flex-direction: column; gap: 6px; }
+.cs-stats .muted { font-size: 16px; line-height: 1.3; }
+.cs-stat { font-size: 50px; line-height: 1.1; letter-spacing: -0.02em; }
+.cs-quote { margin: 0; padding-left: 20px; border-left: 2px solid currentColor; display: flex; flex-direction: column; gap: 8px; }
+.cs-quote blockquote { margin: 0; font-size: 28px; line-height: 1.25; letter-spacing: -0.01em; }
+.cs-quote figcaption { font-size: 16px; }
+.cs-table { display: flex; flex-direction: column; font-size: 16px; line-height: 1.35; }
+.cs-row { display: grid; grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr)); gap: 20px; padding: 12px 0; border-bottom: 1px solid rgba(127,127,127,0.25); }
+.cs-table--wide .cs-row { grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr); }
+.cs-table--three .cs-row { grid-template-columns: minmax(0, 0.6fr) minmax(0, 1.1fr) minmax(0, 1.6fr); }
+.cs-head { font-size: 13px; letter-spacing: 0.04em; text-transform: uppercase; padding-top: 0; }
+.cs-rules { margin: 0; padding-left: 1.4em; display: flex; flex-direction: column; gap: 10px; font-size: 20px; line-height: 1.3; }
+.cs-rules li::marker { color: var(--muted); }
+.cs-swatches { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 12px; }
+.cs-swatches > div { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.cs-swatches p { font-size: 13px; line-height: 1.3; }
+.cs-chip { display: block; aspect-ratio: 1; border-radius: 12px; box-shadow: inset 0 0 0 1px rgba(127,127,127,0.35); margin-bottom: 6px; }
+.cs-video { margin: 0; border-radius: 5px; overflow: hidden; background: #111; aspect-ratio: 16 / 9; }
+.cs-video video { width: 100%; height: 100%; display: block; }
+@media (max-width: 1199px) {
+  .cs-stat { font-size: 36px; }
+  .cs-quote blockquote { font-size: 22px; }
+  .cs-index a, .cs-rules { font-size: 16px; }
+}
+@media (max-width: 809px) {
+  .cs-intro, .cs-section { padding: 60px 32px 0; }
+  .cs-heading { grid-column: 1 / -1; }
+  .cs-icon { display: none; }
+  .cs-body { grid-column: 1 / -1; }
+  .cs-swatches { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 470px) {
+  .cs-intro, .cs-section { padding: 48px 16px 0; }
+  .cs-stats { grid-template-columns: 1fr; gap: 16px; }
+  .cs-stat { font-size: 32px; }
+  .cs-quote blockquote { font-size: 19px; }
+  .cs-row, .cs-table--wide .cs-row, .cs-table--three .cs-row { grid-template-columns: 1fr; gap: 4px; }
+  .cs-head { display: none; }
+  .cs-row > span:first-child { font-weight: 500; }
+  .cs-note, .cs-table, .cs-quote figcaption, .cs-stats .muted { font-size: 14px; }
+  .cs-table--three .cs-row > span:nth-child(2) { color: var(--muted); }
+}
+
 .project-grid .media-item { display: flex; flex-direction: column; gap: 10px; }
 .project-grid .video { position: relative; width: 100%; aspect-ratio: 1.78; border: 0; overflow: hidden; background: #000; }
 .project-grid .video.ratio-a { aspect-ratio: 1.78369; }

@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,400;1,400&family=Space+Grotesk:wght@500&family=Space+Mono&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=2026121504">
+  <link rel="stylesheet" href="css/style.css?v=2026121505">
   <script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
 </head>
 <body class="page-project page-docket">
@@ -94,6 +94,117 @@
       </div>
     </div>
 
+
+    <div class="case-study">
+    <section class="cs-intro grid6">
+      <div class="cs-heading"><h2>Case study</h2></div>
+      <div class="cs-icon"><svg class="icon" width="15" height="14" viewBox="0 0 15 14" aria-hidden="true"><path class="icon-stroke" d="M1 1v7.5h13L9.5 4 14 8.5 9.5 13"/></svg></div>
+      <div class="cs-body">
+        <p>How we found the problem, decided what to build, and kept fixing it after drivers tried it.</p>
+        <ol class="cs-index">
+          <li><a href="#research">Research and competitive analysis</a></li>
+          <li><a href="#priorities">Turning findings into priorities</a></li>
+          <li><a href="#flows">Flows and prototypes</a></li>
+          <li><a href="#build">Design to a shipped build</a></li>
+          <li><a href="#system">The design system</a></li>
+          <li><a href="#testing">Usability testing and iteration</a></li>
+          <li><a href="#metrics">Measuring whether it works</a></li>
+          <li><a href="#fixes">Finding and fixing UX issues</a></li>
+        </ol>
+      </div>
+    </section>
+    <section class="cs-section grid6" id="research">
+      <div class="cs-heading"><p class="muted cs-num">01</p><h2>Research and competitive analysis</h2></div>
+      <div class="cs-icon"><svg class="icon" width="15" height="14" viewBox="0 0 15 14" aria-hidden="true"><path class="icon-stroke" d="M1 1v7.5h13L9.5 4 14 8.5 9.5 13"/></svg></div>
+      <div class="cs-body">
+        <p>We talked to drivers before designing for them. On Nov 3 we cold-approached drivers at a Speedway truck stop near Pittsburgh, then ran unmoderated sessions on UserTesting with a screener for company long-haul and regional drivers. The screener included a made-up app and trailer type to catch people making things up.</p>
+        <div class="cs-stats"><div><p class="cs-stat">14</p><p class="muted">drivers across 15 sessions, in two rounds</p></div><div><p class="cs-stat">30</p><p class="muted">carriers’ published detention policies, each with its source</p></div><div><p class="cs-stat">~$4,000</p><p class="muted">a year in detention a driver loses (ATRI 2024)</p></div></div>
+        <p class="muted cs-note">We first quoted $11,000–19,000 a year lost to detention, then realized that was carrier revenue, not driver pay. We corrected it to the driver’s share.</p>
+        <figure class="cs-quote"><blockquote>“We get crazy detention times up to 8hrs… It really just depends on the company.”</blockquote><figcaption class="muted">R1-P1 · company driver, paid by the mile</figcaption></figure>
+        <figure class="cs-quote"><blockquote>“The money we’re not getting compensated for half the time. They don’t believe us.”</blockquote><figcaption class="muted">R1-P9 · company driver</figcaption></figure>
+        <p><strong>Could a driver already do this?</strong> Partly. The times exist in their ELD and the proof is on the BOL, but nothing puts those together with the driver’s own carrier rule and follows the claim to the settlement.</p>
+        <div class="cs-table" style="--cols:2"><div class="cs-row cs-head muted"><span>What drivers use now</span><span>What’s missing</span></div><div class="cs-row"><span>ELD (electronic logging device)</span><span>Has the times, but doesn’t know the detention rule or check the settlement</span></div><div class="cs-row"><span>Writing times on the BOL</span><span>Easy to forget at 2 AM, no math, and the paper leaves with the load</span></div><div class="cs-row"><span>Texting dispatch</span><span>Timestamped, but no running total and nobody follows up when pay is short</span></div><div class="cs-row"><span>Carrier fleet systems (Motive, Samsara)</span><span>The carrier’s record. Drivers can’t export it or apply their pay rule</span></div><div class="cs-row"><span>Trucker Path, driver forums</span><span>Says a place is slow. Doesn’t log your own wait or pay</span></div><div class="cs-row"><span>Detention calculators</span><span>Estimates from numbers the driver has to guess</span></div><div class="cs-row"><span>Broker tracking (MacroPoint)</span><span>Already sends owner-operators’ times to the broker, so they’re mostly covered</span></div></div>
+      </div>
+    </section>
+    <section class="cs-section grid6" id="priorities">
+      <div class="cs-heading"><p class="muted cs-num">02</p><h2>Turning findings into priorities</h2></div>
+      <div class="cs-icon"><svg class="icon" width="15" height="14" viewBox="0 0 15 14" aria-hidden="true"><path class="icon-stroke" d="M1 1v7.5h13L9.5 4 14 8.5 9.5 13"/></svg></div>
+      <div class="cs-body">
+        <p>Our riskiest assumption going in was that drivers lose detention pay mainly because they can’t prove the time. Round 1 changed who we designed for and what came first.</p>
+        <div class="cs-table" style="--cols:2"><div class="cs-row cs-head muted"><span>What we changed</span><span>Why</span></div><div class="cs-row"><span>Designed for company drivers, not owner-operators</span><span>Brokers already get owner-operators’ arrival times through tracking apps (R1-P3)</span></div><div class="cs-row"><span>Long-haul and regional, not local</span><span>A local LTL driver told us waits barely affect him, since he returns to a terminal</span></div><div class="cs-row"><span>The paycheck check comes before the timer</span><span>Drivers who weren’t paid were up against their carrier’s rules, not just missing a record</span></div><div class="cs-row"><span>Logging runs in the background</span><span>“Sometimes the app is not running all the time; you gotta open up the app” (R1-P3)</span></div><div class="cs-row"><span>Setup asks for each driver’s own rules</span><span>Free time, rate and break rules differ by carrier (R1-P1), so no 2-hour default</span></div><div class="cs-row"><span>Carrier comparison became a side tab</span><span>The one driver we asked chose his carrier on a friend’s word and cared most about respect (R1-P4)</span></div></div>
+        <p>We also planned a pivot for each risky assumption: a pre-hire check if most carriers already pay, a private record if drivers won’t challenge their carrier, and one-tap check-ins if background location failed.</p>
+      </div>
+    </section>
+    <section class="cs-section grid6" id="flows">
+      <div class="cs-heading"><p class="muted cs-num">03</p><h2>Flows and prototypes</h2></div>
+      <div class="cs-icon"><svg class="icon" width="15" height="14" viewBox="0 0 15 14" aria-hidden="true"><path class="icon-stroke" d="M1 1v7.5h13L9.5 4 14 8.5 9.5 13"/></svg></div>
+      <div class="cs-body">
+        <p>We mapped the core flow as 14 steps in three moments, and the Figma file became the spec for every screen.</p>
+        <div class="cs-table cs-table--wide" style="--cols:2"><div class="cs-row cs-head muted"><span>Moment</span><span>Steps</span></div><div class="cs-row"><span>Setup (once)</span><span>Create account → who you drive for (202 carriers, or none) → your detention rules → location choice → add today’s load</span></div><div class="cs-row"><span>At the dock (every stop)</span><span>Pull in → free time counts down → detention counts up → drive out → snap the BOL → claim from the dock</span></div><div class="cs-row"><span>Getting paid (settlement day)</span><span>Scan the settlement → paid or short → still not paid: ask your fleet manager, then payroll in writing</span></div></div>
+        <div class="cs-table" style="--cols:2"><div class="cs-row cs-head muted"><span>When</span><span>Prototype</span></div><div class="cs-row"><span>Early Nov</span><span>Concept prototype for the first round of testing, with GPS arrival and the timer faked</span></div><div class="cs-row"><span>Nov 9</span><span>v1: a single web page on Netlify. I built this one</span></div><div class="cs-row"><span>Nov 16</span><span>v2: rebuilt as an Expo / React Native app, with unit tests on the detention and pay math</span></div><div class="cs-row"><span>Dec 3</span><span>Launch: TestFlight build 9 on iPhone, plus the web beta for remote testers</span></div></div>
+        <p class="muted cs-note">Along the way Luna explored four visual directions (a hi-fi version, an “instrument” dial, a Braun-inspired one and a dark one). Parts of them shipped, like the lime glow and dark mode.</p>
+      </div>
+    </section>
+    <section class="cs-section grid6" id="build">
+      <div class="cs-heading"><p class="muted cs-num">04</p><h2>Design to a shipped build</h2></div>
+      <div class="cs-icon"><svg class="icon" width="15" height="14" viewBox="0 0 15 14" aria-hidden="true"><path class="icon-stroke" d="M1 1v7.5h13L9.5 4 14 8.5 9.5 13"/></svg></div>
+      <div class="cs-body">
+        <p>We designed and built Docket ourselves, so the handoff was between Figma and our own code. Every component has the same name in Figma and in the app, and colors and sizes are defined once as tokens shared by both.</p>
+        <div class="cs-table" style="--cols:2"><div class="cs-row cs-head muted"><span>What I owned</span><span>What it took</span></div><div class="cs-row"><span>Apple Developer account and TestFlight</span><span>Luna’s enrollment kept failing, so I enrolled the team and shipped the TestFlight builds</span></div><div class="cs-row"><span>The real Live Activity</span><span>The Dynamic Island and lock screen show the same timer and dollar amount as the app, through every stage</span></div><div class="cs-row"><span>Onboarding v3, in code</span><span>The setup drivers go through first, built from the Figma flow into the app</span></div><div class="cs-row"><span>The lime press state and the amount field</span><span>Digits fill from the right ($22.65), and letters show “Numbers only”</span></div><div class="cs-row"><span>The hourglass logo</span><span>A lime hourglass, since waiting time is what Docket counts</span></div></div>
+        <p>Building in code had real constraints. iOS only geofences 20 places, so Docket fences only the places it has learned. The AI key can’t ship inside an app, so Netlify Functions hold it. And build 8 crashed when the sixth code box filled, because two animations were driving one element; build 9 fixed it.</p>
+        <p class="muted cs-note">Next time I’d set clearer rules for merging. With all three of us pushing to GitHub and deploying to Netlify and TestFlight, my laptop once ended up 127 commits behind and built an old version.</p>
+      </div>
+    </section>
+    <section class="cs-section grid6" id="system">
+      <div class="cs-heading"><p class="muted cs-num">05</p><h2>The design system</h2></div>
+      <div class="cs-icon"><svg class="icon" width="15" height="14" viewBox="0 0 15 14" aria-hidden="true"><path class="icon-stroke" d="M1 1v7.5h13L9.5 4 14 8.5 9.5 13"/></svg></div>
+      <div class="cs-body">
+        <p>We wrote the rules before the colors, then held every screen to them.</p>
+        <ol class="cs-rules"><li>One big figure per screen. Everything around it is small and grey.</li><li>Lime means paid, picked or yours. Lime is never text on white.</li><li>No text walls. A screen is a title, one line, then icon rows.</li><li>Every button is a capsule. Cards, sheets and fields are squircles.</li><li>Smallest text is 13. Controls are 44pt.</li><li>Colors and sizes are defined once and shared by Figma and the app.</li></ol>
+        <div class="cs-swatches"><div><span class="cs-chip" style="background:#151515"></span><p>Canvas</p><p class="muted">#151515</p></div><div><span class="cs-chip" style="background:#2C2C2A"></span><p>Card</p><p class="muted">#2C2C2A</p></div><div><span class="cs-chip" style="background:#191919"></span><p>Field</p><p class="muted">#191919</p></div><div><span class="cs-chip" style="background:#343434"></span><p>Track</p><p class="muted">#343434</p></div><div><span class="cs-chip" style="background:#FFFFFF"></span><p>Ink</p><p class="muted">#FFFFFF</p></div><div><span class="cs-chip" style="background:#D4F54C"></span><p>Signal</p><p class="muted">#D4F54C</p></div><div><span class="cs-chip" style="background:#FF6B5E"></span><p>Flag</p><p class="muted">#FF6B5E</p></div></div>
+        <p>Type is Google Sans Flex: figures in Medium with tight tracking, labels in SemiBold. Shared components include the home figure, the timeline card, buttons, choice tiles, the toast with Undo, the claims total, the amount field and the liquid-glass tab bar.</p>
+        <div class="cs-stats"><div><p class="cs-stat">9 → 0</p><p class="muted">color pairs failing WCAG 2.2 AA contrast</p></div><div><p class="cs-stat">13pt</p><p class="muted">smallest text, up from 12.5</p></div><div><p class="cs-stat">44pt</p><p class="muted">every control target</p></div></div>
+      </div>
+    </section>
+    <section class="cs-section grid6" id="testing">
+      <div class="cs-heading"><p class="muted cs-num">06</p><h2>Usability testing and iteration</h2></div>
+      <div class="cs-icon"><svg class="icon" width="15" height="14" viewBox="0 0 15 14" aria-hidden="true"><path class="icon-stroke" d="M1 1v7.5h13L9.5 4 14 8.5 9.5 13"/></svg></div>
+      <div class="cs-body">
+        <div class="cs-table cs-table--three" style="--cols:3"><div class="cs-row cs-head muted"><span>When</span><span>What we tested</span><span>What it changed</span></div><div class="cs-row"><span>Nov 3–7</span><span>Concept prototype, 12 drivers</span><span>Who we designed for, and what came first (section 02)</span></div><div class="cs-row"><span>Nov 10</span><span>Prototype v1, classmate critique</span><span>Undo and “Fix a time”, the day built around today’s load, answers from the lock screen</span></div><div class="cs-row"><span>Nov 16</span><span>Prototype v2, our own WCAG and ethics audit</span><span>Contrast fixes, screen reader labels, Reduce Motion, five ethics fixes</span></div><div class="cs-row"><span>Nov 24</span><span>Working beta, 3 drivers on UserTesting</span><span>Setup that can’t be skipped, a shorter sign-up</span></div><div class="cs-row"><span>Nov 24</span><span>Working beta, office hours</span><span>No sample data, a real scan, your carrier always visible, a simpler settlement check</span></div></div>
+        <figure class="cs-quote"><blockquote>“Oops, I think I skipped a step.”</blockquote><figcaption class="muted">R2-P1 · landed on Claims without finishing setup</figcaption></figure>
+        <figure class="cs-quote"><blockquote>“I can’t really tell from this page if I got paid or not.”</blockquote><figcaption class="muted">R1-P10 · on the settlement check</figcaption></figure>
+        <div class="cs-table" style="--cols:2"><div class="cs-row cs-head muted"><span>Before</span><span>After</span></div><div class="cs-row"><span>Mark each load Paid / Less / Not there. A critique said it wasn’t clear what “Less” meant</span><span>Each claim leaves from the dock with its proof and stays open until paid; picking Less asks what the settlement actually shows</span></div><div class="cs-row"><span>One “Edit arrival time” button</span><span>“Something wrong? Fix it”, Undo after an automatic start, and “Not a real stop? Cancel it”</span></div><div class="cs-row"><span>A made-up week and made-up company stats</span><span>An empty first run: only your rules and your stops</span></div><div class="cs-row"><span>Carrier and rules first, account last</span><span>Account first, then name, company and rules</span></div></div>
+        <p class="muted cs-note">Round 2 was mostly praise, so we were careful not to read too much into it. Every driver session ran on the web build, so only we have tested the geofence, the background timer and the Live Activity on an iPhone.</p>
+      </div>
+    </section>
+    <section class="cs-section grid6" id="metrics">
+      <div class="cs-heading"><p class="muted cs-num">07</p><h2>Measuring whether it works</h2></div>
+      <div class="cs-icon"><svg class="icon" width="15" height="14" viewBox="0 0 15 14" aria-hidden="true"><path class="icon-stroke" d="M1 1v7.5h13L9.5 4 14 8.5 9.5 13"/></svg></div>
+      <div class="cs-body">
+        <p>With 14 drivers, we didn’t run A/B tests. Instead we read each session against the signals in our test protocol: did the driver tell a specific, recent story without prompting, had they already built a workaround, could they explain Docket back in their own words, and did they place it in a real moment from their week.</p>
+        <p>Those signals told us the problem was real for long-haul and regional company drivers, and weak for local and hourly ones. They also told us that a better record only helps when the carrier pays: R2-P2’s carrier doesn’t pay for that kind of wait, so for her Docket is a record, not a claim.</p>
+        <div class="cs-table" style="--cols:2"><div class="cs-row cs-head muted"><span>What we’d measure next</span><span>Why it matters</span></div><div class="cs-row"><span>Does the clock start on its own at real docks, over a week in a cab</span><span>If it doesn’t, nothing else here matters much</span></div><div class="cs-row"><span>Battery used in a day of driving</span><span>Geofencing uses iOS region monitoring, but we haven’t measured a full day</span></div><div class="cs-row"><span>Do drivers catch a BOL the AI misreads on purpose</span><span>Every AI reading is meant to be checked before it counts</span></div><div class="cs-row"><span>Would drivers send a claim from the dock</span><span>One driver said his employer would stop him from trying this (R1-P9)</span></div></div>
+      </div>
+    </section>
+    <section class="cs-section grid6" id="fixes">
+      <div class="cs-heading"><p class="muted cs-num">08</p><h2>Finding and fixing UX issues</h2></div>
+      <div class="cs-icon"><svg class="icon" width="15" height="14" viewBox="0 0 15 14" aria-hidden="true"><path class="icon-stroke" d="M1 1v7.5h13L9.5 4 14 8.5 9.5 13"/></svg></div>
+      <div class="cs-body">
+        <p>We audited our own prototype for ethics and accessibility, then kept fixing what testing turned up.</p>
+        <div class="cs-table" style="--cols:2"><div class="cs-row cs-head muted"><span>Issue</span><span>Fix</span></div><div class="cs-row"><span>The location ask pushed “Always”: a big filled button, a small text link, and copy saying choose Always</span><span>Two equal choices: “Notice my stops for me” and “I’ll tap ‘I’m here’ myself”</span></div><div class="cs-row"><span>The privacy promise said pay info stays on the phone, but scanned photos go to an AI to be read</span><span>An exact promise, a notice before the first scan, and a type-it-yourself path</span></div><div class="cs-row"><span>AI-read BOL times went straight into the record, looking authoritative</span><span>The driver checks every reading (“Do these match your paper?”), and AI times never replace location times</span></div><div class="cs-row"><span>Setup required naming a company, leaving out owner-operators</span><span>Setup works without naming a company</span></div><div class="cs-row"><span>“767 drivers” on a company card read like a fact about the carrier</span><span>Made-up stats removed: only published policies, each with a source and date</span></div><div class="cs-row"><span>A forgotten “I left” left one stop running for 104 hours</span><span>Stops over 24 hours are flagged and kept out of claims until fixed</span></div><div class="cs-row"><span>9 color pairs failed contrast, and controls had no screen reader names</span><span>All pairs pass AA, every control is labeled, and the timer reads as one sentence</span></div></div>
+        <p class="muted cs-note">Still open: R2-P3 read a red “Paid $x of $y” as unpaid. Leading with what’s short is the next fix.</p>
+      </div>
+    </section>
+    <section class="cs-section grid6" id="demo">
+      <div class="cs-heading"><p class="muted cs-num">Demo</p><h2>The full walkthrough</h2></div>
+      <div class="cs-icon"><svg class="icon" width="15" height="14" viewBox="0 0 15 14" aria-hidden="true"><path class="icon-stroke" d="M1 1v7.5h13L9.5 4 14 8.5 9.5 13"/></svg></div>
+      <div class="cs-body">
+        <figure class="cs-video"><video src="assets/video/docket-full-demo.mp4" poster="assets/images/docket-full-demo.jpg" controls playsinline preload="none"></video></figure>
+        <p class="muted cs-note">Our 3-minute demo, made by the team from the real app. Docket was built with Edward Chen and Luna Pang.</p>
+      </div>
+    </section>
+    </div>
+
     <nav class="back-next grid6">
       <div class="back">
         <svg viewBox="0 0 15 11" aria-hidden="true"><path class="icon-fill" d="M9.838 10.907 8.771 9.845 11.806 6.827 12.518 6.348 12.434 6.099 11.576 6.203H0V4.683h11.576l.858.125.084-.25-.712-.478L8.771 1.062 9.838 0l4.941 4.912v1.083z" transform="translate(0.109 0.011) rotate(180 7.5 5.5)"/></svg>
@@ -118,6 +229,6 @@
   </div>
 
   <script src="js/vendor/lenis-1.0.29.min.js"></script>
-  <script src="js/main.js?v=2026121504"></script>
+  <script src="js/main.js?v=2026121505"></script>
 </body>
 </html>
