@@ -118,7 +118,7 @@
       <div class="cs-icon"><svg class="icon" width="15" height="14" viewBox="0 0 15 14" aria-hidden="true"><path class="icon-stroke" d="M1 1v7.5h13L9.5 4 14 8.5 9.5 13"/></svg></div>
       <div class="cs-body"><p>We interviewed drivers at a truck stop near Pittsburgh and on UserTesting. Their times already live in the ELD and on the BOL, but nothing applies their carrier’s rule or follows the claim to the paycheck.</p></div>
       <div class="cs-full">
-        <div class="cs-cols"><div class="cs-stats"><div><p class="cs-stat">14</p><p class="muted">drivers interviewed and tested, in person and on UserTesting</p></div><div><p class="cs-stat">30</p><p class="muted">carriers’ published detention policies, each with its source</p></div><div><p class="cs-stat">~$4,000</p><p class="muted">a year in detention a driver loses (ATRI 2024)</p></div></div><figure class="cs-quote"><blockquote>“The money we’re not getting compensated for half the time. They don’t believe us.”</blockquote><figcaption class="muted">R1-P9 · company driver</figcaption></figure></div>
+        <div class="cs-cols"><div class="cs-stats"><div><p class="cs-stat">14</p><p class="muted">drivers interviewed and tested, in person and on UserTesting</p></div><div><p class="cs-stat">30</p><p class="muted">carriers’ published detention policies, each with its source</p></div><div><p class="cs-stat">~$4,000</p><p class="muted">a year in detention a driver loses (ATRI 2024)</p></div></div><figure class="cs-quote"><blockquote>“The money we’re not getting compensated for half the time. They don’t believe us.”</blockquote></figure></div>
         <figure class="cs-fig">
           <div class="cs-matrix">
             <div class="cs-mrow cs-mhead"><span>What drivers use now</span><span>Records your own times</span><span>Applies your carrier’s rule</span><span>Checks the settlement</span></div>
@@ -131,7 +131,6 @@
             <div class="cs-mrow cs-mrow--us"><span>Docket</span><i class="cs-d cs-d--us" aria-label="Yes"></i><i class="cs-d cs-d--us" aria-label="Yes"></i><i class="cs-d cs-d--us" aria-label="Yes"></i></div>
           </div>
           <div class="cs-legend"><span><i class="cs-d cs-d--f"></i>Yes</span><span><i class="cs-d cs-d--p"></i>Partly</span><span><i class="cs-d cs-d--n"></i>No</span></div>
-          <figcaption>Broker tracking (MacroPoint) already sends owner-operators’ times to the broker, so they’re mostly covered. That’s one reason we designed for company drivers.</figcaption>
         </figure>
       </div>
     </section>
@@ -163,17 +162,20 @@
             <span class="cs-flow-arrow" aria-hidden="true">→</span>
             <div class="cs-lane"><p class="cs-lane-title">Getting paid <span class="muted">settlement day</span></p><ol><li><b>12</b><span>Scan the settlement</span></li><li class="is-key"><b>13</b><span>Paid, or short</span></li><li><b>14</b><span>Still not paid: ask your fleet manager, then payroll in writing</span></li></ol></div>
           </div>
-          <figcaption>The core flow. Lime marks where the driver’s money moves.</figcaption>
         </figure>
         <figure class="cs-fig">
           <div class="cs-screens" style="--n:5">
-            <figure><img src="assets/images/docket-cs/scr-next.jpg?v=1" width="393" height="852" loading="lazy" alt="Today screen: next stop Harbor Foods DC, with how long drivers usually wait there"><figcaption>Next stop</figcaption></figure>
-            <figure><img src="assets/images/docket-cs/scr-free.jpg?v=1" width="393" height="852" loading="lazy" alt="At the dock: the clock starts at the 2:00 PM appointment, with a timeline of the stop"><figcaption>Free time</figcaption></figure>
-            <figure><img src="assets/images/docket-cs/scr-detention.jpg?v=1" width="393" height="852" loading="lazy" alt="Detention running: 2:33 waited and $10.50 so far in a lime card"><figcaption>Detention running</figcaption></figure>
-            <figure><img src="assets/images/docket-cs/scr-summary.jpg?v=1" width="393" height="852" loading="lazy" alt="Stop summary: in, checked in and out times, and $10.50 detention expected"><figcaption>Stop summary</figcaption></figure>
-            <figure><img src="assets/images/docket-cs/scr-fix.jpg?v=1" width="393" height="852" loading="lazy" alt="Fix a time sheet with arrived and left steppers"><figcaption>Fix a time</figcaption></figure>
+            <figure><img src="assets/images/docket-cs/scr-next.jpg?v=1" width="393" height="852" loading="lazy" alt="Today screen: next stop Harbor Foods DC, with how long drivers usually wait there">
+        </figure>
+            <figure><img src="assets/images/docket-cs/scr-free.jpg?v=1" width="393" height="852" loading="lazy" alt="At the dock: the clock starts at the 2:00 PM appointment, with a timeline of the stop">
+        </figure>
+            <figure><img src="assets/images/docket-cs/scr-detention.jpg?v=1" width="393" height="852" loading="lazy" alt="Detention running: 2:33 waited and $10.50 so far in a lime card">
+        </figure>
+            <figure><img src="assets/images/docket-cs/scr-summary.jpg?v=1" width="393" height="852" loading="lazy" alt="Stop summary: in, checked in and out times, and $10.50 detention expected">
+        </figure>
+            <figure><img src="assets/images/docket-cs/scr-fix.jpg?v=1" width="393" height="852" loading="lazy" alt="Fix a time sheet with arrived and left steppers">
+        </figure>
           </div>
-          <figcaption>“At the dock” in the Figma prototype drivers tested in round 1, rebuilt as editable layers from the live version.</figcaption>
         </figure>
       </div>
     </section>
@@ -191,11 +193,9 @@
             <div class="cs-node cs-node--lime"><p class="cs-node-title">Claude API</p><ul><li>Reads the paperwork</li></ul></div>
           </div>
           <div class="cs-arch-out">The claim leaves the phone through <b>the driver’s own texting app</b> → <b>dispatch</b></div>
-          <figcaption>How the pieces fit. Nothing the AI reads counts until the driver confirms it.</figcaption>
         </figure>
         <figure class="cs-fig">
           <img class="cs-img" src="assets/images/docket-cs/cs-live-activity.jpg?v=1" width="2165" height="805" loading="lazy" alt="Five Live Activity stages in Figma, each with compact, expanded and lock screen views: free time, detention starts, detention running, left facility, stop logged">
-          <figcaption>The Live Activity spec in Figma: five stages, each in the compact island, the expanded island and on the lock screen. I built it to match.</figcaption>
         </figure>
       </div>
     </section>
@@ -216,11 +216,9 @@
             </div>
             <div class="cs-caxis"><i></i><div><span style="left:0;transform:none">0</span><span style="left:20%">1:1</span><span style="left:40%">2:1</span><span style="left:60%">3:1 minimum</span><span style="left:80%">4:1</span></div></div>
           </div>
-          <figcaption>Two of the nine fixes. Contrast ratio against the background; the dashed line is WCAG’s 3:1 minimum for non-text elements.</figcaption>
         </figure></div>
         <figure class="cs-fig">
           <img class="cs-img" src="assets/images/docket-cs/cs-colors.jpg?v=1" width="1508" height="901" loading="lazy" alt="Docket color tokens in dark and light mode: canvas, glass, raise, raise-2, bg, ink, sub, faint, line, track, signal lime and flag red">
-          <figcaption>Every color is a variable with a light and a dark mode. Dark surfaces were sampled from the Claude app.</figcaption>
         </figure>
       </div>
     </section>
@@ -235,16 +233,20 @@
           <li><span class="cs-when">Nov 16</span><span class="cs-dot"></span><div class="cs-what"><span>Prototype v2, our own WCAG and ethics audit</span><span class="muted">Contrast fixes, screen reader labels, Reduce Motion, five ethics fixes</span></div></li>
           <li><span class="cs-when">Nov 24</span><span class="cs-dot"></span><div class="cs-what"><span>Working beta, 3 drivers on UserTesting</span><span class="muted">Setup that can’t be skipped, a shorter sign-up</span></div></li>
           <li class="is-key"><span class="cs-when">Nov 24</span><span class="cs-dot"></span><div class="cs-what"><span>Working beta, office hours</span><span class="muted">No sample data, a real scan, your carrier always visible, a simpler settlement check</span></div></li>
-        </ol><figure class="cs-quote"><blockquote>“I can’t really tell from this page if I got paid or not.”</blockquote><figcaption class="muted">R1-P10 · on the settlement check</figcaption></figure></div>
+        </ol><figure class="cs-quote"><blockquote>“I can’t really tell from this page if I got paid or not.”</blockquote></figure></div>
         <figure class="cs-fig">
           <div class="cs-screens" style="--n:5">
-            <figure><img src="assets/images/docket-cs/scr-claims.jpg?v=1" width="393" height="852" loading="lazy" alt="Claims tab: $155.00 still owed across 4 claims, each with its stage"><figcaption>What you’re owed</figcaption></figure>
-            <figure><img src="assets/images/docket-cs/scr-check.jpg?v=1" width="393" height="852" loading="lazy" alt="Check your Oct 30 settlement: the three claims it should pay, and Scan the settlement"><figcaption>What it should pay</figcaption></figure>
-            <figure><img src="assets/images/docket-cs/scr-scan.jpg?v=1" width="393" height="852" loading="lazy" alt="Scanner with a lime outline around the settlement page: Got it, tap Done to read it"><figcaption>Scan the page</figcaption></figure>
-            <figure><img src="assets/images/docket-cs/scr-found.jpg?v=1" width="393" height="852" loading="lazy" alt="What it found: $70.67, short on 2 loads, with each load paid, not on it, or partly paid"><figcaption>Check what it read</figcaption></figure>
-            <figure><img src="assets/images/docket-cs/scr-answer.jpg?v=1" width="393" height="852" loading="lazy" alt="The answer: $70.67 short of the $139.00 claimed, and Ask your fleet manager"><figcaption>The answer</figcaption></figure>
+            <figure><img src="assets/images/docket-cs/scr-claims.jpg?v=1" width="393" height="852" loading="lazy" alt="Claims tab: $155.00 still owed across 4 claims, each with its stage">
+        </figure>
+            <figure><img src="assets/images/docket-cs/scr-check.jpg?v=1" width="393" height="852" loading="lazy" alt="Check your Oct 30 settlement: the three claims it should pay, and Scan the settlement">
+        </figure>
+            <figure><img src="assets/images/docket-cs/scr-scan.jpg?v=1" width="393" height="852" loading="lazy" alt="Scanner with a lime outline around the settlement page: Got it, tap Done to read it">
+        </figure>
+            <figure><img src="assets/images/docket-cs/scr-found.jpg?v=1" width="393" height="852" loading="lazy" alt="What it found: $70.67, short on 2 loads, with each load paid, not on it, or partly paid">
+        </figure>
+            <figure><img src="assets/images/docket-cs/scr-answer.jpg?v=1" width="393" height="852" loading="lazy" alt="The answer: $70.67 short of the $139.00 claimed, and Ask your fleet manager">
+        </figure>
           </div>
-          <figcaption>Where the settlement check ended up (Nov 21): one scan, a shortfall first, then who to ask. It replaced marking each load by hand. Amounts are sample data.</figcaption>
         </figure>
       </div>
     </section>
@@ -276,7 +278,6 @@
             <div class="cs-stack"><span class="cs-tag">Before</span><div class="cs-screens" style="--n:1"><img src="assets/images/docket-cs/cs-loc-before.jpg?v=1" width="393" height="852" loading="lazy" alt="Before: Set location to Always, a big Allow location button and a small text link to log by hand"></div></div>
             <div class="cs-stack"><span class="cs-tag cs-tag--lime">After</span><div class="cs-screens" style="--n:1"><img src="assets/images/docket-cs/cs-loc-after.jpg?v=1" width="393" height="852" loading="lazy" alt="After: two equal choices, Notice my stops for me, and I'll tap I'm here myself"></div></div>
           </div>
-          <figcaption>The location ask pushed “Always”: a big filled button, a small text link, and copy telling drivers to choose Always. The fix gives two real choices with the same weight.</figcaption>
         </figure><div class="cs-table" style="--cols:2"><div class="cs-row cs-head muted"><span>Issue</span><span>Fix</span></div><div class="cs-row"><span>AI-read BOL times went straight into the record</span><span>The driver confirms every reading, and AI never replaces location times</span></div><div class="cs-row"><span>A forgotten “I left” kept one stop running for 104 hours</span><span>Stops over 24 hours are flagged and kept out of claims</span></div><div class="cs-row"><span>9 color pairs failed contrast; controls had no screen reader names</span><span>All pairs pass AA, and every control is labeled</span></div></div></div>
       </div>
     </section>
