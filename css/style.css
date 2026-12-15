@@ -604,6 +604,8 @@ html.lenis, html.lenis body { height: auto; }
 .cs-video { margin: 0; border-radius: 5px; overflow: hidden; background: #111; aspect-ratio: 16 / 9; }
 .cs-video video { width: 100%; height: 100%; display: block; }
 /* Case study visuals */
+.cs-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 45px 64px; align-items: start; }
+.cs-pivot.cs-pivot--grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 64px; }
 .cs-full { grid-column: 1 / -1; margin-top: 45px; display: flex; flex-direction: column; gap: 45px; min-width: 0; }
 .cs-fig { margin: 0; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .cs-fig > figcaption { font-size: 14px; line-height: 1.4; color: var(--muted); max-width: 680px; }
@@ -742,6 +744,8 @@ html.lenis, html.lenis body { height: auto; }
   .cs-body { grid-column: 1 / -1; }
   .cs-swatches { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .cs-screens { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cs-cols { grid-template-columns: 1fr; gap: 32px; }
+  .cs-pivot.cs-pivot--grid { grid-template-columns: 1fr; gap: 0; }
   .cs-flow { grid-template-columns: 1fr; gap: 28px; }
   .cs-flow-arrow { display: none; }
   .cs-arch { grid-template-columns: 1fr; gap: 6px; }
