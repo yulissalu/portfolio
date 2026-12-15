@@ -562,8 +562,8 @@ html.lenis, html.lenis body { height: auto; }
 /* Docket: app screen recordings, three across */
 .project-grid.app-clips { row-gap: 40px; }
 .project-grid.app-clips > * { grid-column: span 2; }
-.app-clip { aspect-ratio: 0.82; background: #161616; border-radius: 5px; overflow: hidden; display: flex; align-items: center; justify-content: center; }
-.app-clip video { height: 86%; width: auto; aspect-ratio: 390 / 844; border-radius: 18px; display: block; background: #000; }
+.app-clip { aspect-ratio: 0.8; background: #ebebeb; border-radius: 5px; overflow: hidden; }
+.app-clip video { width: 100%; height: 100%; object-fit: cover; display: block; }
 .about-links { display: flex; flex-wrap: wrap; gap: 8px 24px; }
 .about-links a { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
 .about-links a:hover { opacity: 0.6; }
@@ -657,7 +657,6 @@ html.lenis, html.lenis body { height: auto; }
   .project-grid > * { grid-column: 1 / -1; }
   .project-grid.app-clips { grid-template-columns: repeat(2, minmax(1px, 1fr)); row-gap: 24px; }
   .project-grid.app-clips > * { grid-column: span 1; }
-  .app-clip video { border-radius: 12px; }
   .back-next { padding: 30px 16px; }
   .project-grid .video.ratio-a { aspect-ratio: 1.76364; }
   .page-tbm .back-next { margin-top: 0; }
