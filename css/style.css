@@ -614,6 +614,7 @@ html.lenis, html.lenis body { height: auto; }
 .cs-fig { margin: 0; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .cs-fig > figcaption { font-size: 14px; line-height: 1.4; color: var(--muted); max-width: 680px; }
 .cs-img { display: block; width: 100%; height: auto; border-radius: 12px; }
+.cs-pair.cs-pair--keep { max-width: 480px; }
 .cs-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; align-items: start; }
 .cs-stack { display: flex; flex-direction: column; gap: 15px; }
 .cs-screens { display: grid; grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); gap: 15px; }
