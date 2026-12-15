@@ -383,6 +383,31 @@ if (matchMedia("(hover: hover)").matches) {
   });
 }
 
+// ---------- Project pages: app recordings play while on screen ----------
+// Muted loops that start when at least a third is visible and pause when
+// scrolled away. In Safari Low Power Mode they wait for the first tap/key.
+{
+  const clips = [...document.querySelectorAll(".app-clip video")];
+  if (clips.length) {
+    const visible = new Set();
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach(({ target: v, isIntersecting }) => {
+        if (isIntersecting) {
+          visible.add(v);
+          if (v.preload !== "auto") { v.preload = "auto"; }
+          const p = v.play(); if (p) p.catch(() => {});
+        } else { visible.delete(v); v.pause(); }
+      });
+    }, { threshold: 0.35 });
+    clips.forEach((v) => io.observe(v));
+    const unlock = () => {
+      ["pointerdown", "keydown"].forEach((t) => document.removeEventListener(t, unlock, true));
+      visible.forEach((v) => { const p = v.play(); if (p) p.catch(() => {}); });
+    };
+    ["pointerdown", "keydown"].forEach((t) => document.addEventListener(t, unlock, true));
+  }
+}
+
 // ---------- Project page entrance animations ----------
 // Title words slide up, "OVERVIEW" letters rise in, the paragraph floats up.
 function animate(el, keyframes, options) {
