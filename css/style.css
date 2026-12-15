@@ -787,6 +787,7 @@ html.lenis, html.lenis body { height: auto; }
 .project-grid .video.ratio-a { aspect-ratio: 1.78369; }
 .project-grid .video.ratio-b { aspect-ratio: 1.77778; }
 .project-grid .video img { width: 100%; height: 100%; object-fit: cover; }
+.project-grid .video video { width: 100%; height: 100%; object-fit: cover; display: block; }
 .yt-play {
   position: absolute;
   top: 50%;
