@@ -500,15 +500,19 @@ document.querySelectorAll(".project-grid .video .play-btn").forEach((btn) => {
 });
 
 // ---------- Minimal player: thin seek bar + sound toggle, no native controls ----------
+const SPEAKER_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="m16 9 5 6M21 9l-5 6"/></svg>';
+const SPEAKER_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
 document.querySelectorAll(".mini-player").forEach((box) => {
   const video = box.querySelector("video");
   const sound = box.querySelector(".mp-sound");
   const bar = box.querySelector(".mp-bar");
   const fill = box.querySelector(".mp-fill");
+  sound.innerHTML = SPEAKER_OFF;
   const setSound = (on) => {
     video.muted = !on;
-    sound.textContent = on ? "Sound on" : "Sound off";
+    sound.innerHTML = on ? SPEAKER_ON : SPEAKER_OFF;
     sound.setAttribute("aria-pressed", String(on));
+    sound.setAttribute("aria-label", on ? "Mute" : "Turn sound on");
     if (video.paused) { const p = video.play(); if (p) p.catch(() => {}); }
   };
   sound.addEventListener("click", (e) => { e.stopPropagation(); setSound(video.muted); });
