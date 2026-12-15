@@ -562,7 +562,7 @@ html.lenis, html.lenis body { height: auto; }
 /* Docket: app screen recordings, three across */
 .project-grid.app-clips { row-gap: 40px; }
 .project-grid.app-clips > * { grid-column: span 2; }
-.app-clip { aspect-ratio: 0.8; background: #ebebeb; border-radius: 5px; overflow: hidden; }
+.app-clip { aspect-ratio: 0.8; background: #ececec; border-radius: 5px; overflow: hidden; cursor: pointer; }
 .app-clip video { width: 100%; height: 100%; object-fit: cover; display: block; }
 .about-links { display: flex; flex-wrap: wrap; gap: 8px 24px; }
 .about-links a { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }

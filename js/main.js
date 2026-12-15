@@ -383,27 +383,40 @@ if (matchMedia("(hover: hover)").matches) {
   });
 }
 
-// ---------- Project pages: app recordings play while on screen ----------
-// Muted loops that start when at least a third is visible and pause when
-// scrolled away. In Safari Low Power Mode they wait for the first tap/key.
+// ---------- Project pages: app recordings play on hover ----------
+// Each clip shows its poster frame until hovered, plays while hovered, and
+// rewinds when the pointer leaves. Touch screens tap to play or pause.
+// Clips start buffering as they near the viewport, so hover starts instantly.
 {
   const clips = [...document.querySelectorAll(".app-clip video")];
   if (clips.length) {
-    const visible = new Set();
+    const canHover = matchMedia("(hover: hover)").matches;
     const io = new IntersectionObserver((entries) => {
       entries.forEach(({ target: v, isIntersecting }) => {
-        if (isIntersecting) {
-          visible.add(v);
-          if (v.preload !== "auto") { v.preload = "auto"; }
-          const p = v.play(); if (p) p.catch(() => {});
-        } else { visible.delete(v); v.pause(); }
+        if (!isIntersecting) return;
+        io.unobserve(v);
+        v.preload = "auto"; v.load();
       });
-    }, { threshold: 0.35 });
-    clips.forEach((v) => io.observe(v));
+    }, { rootMargin: "600px 0px" });
+    clips.forEach((v) => {
+      io.observe(v);
+      const tile = v.closest(".app-clip");
+      const play = () => { const p = v.play(); if (p) p.catch(() => {}); };
+      const stop = () => { v.pause(); v.currentTime = 0; };
+      if (canHover) {
+        tile.addEventListener("mouseenter", play);
+        tile.addEventListener("mouseleave", stop);
+      } else {
+        tile.addEventListener("click", () => (v.paused ? play() : v.pause()));
+      }
+    });
+    // Safari in Low Power Mode only lets video start after a click or key press:
+    // a play/pause during the first one unlocks every clip for later hovers.
     const unlock = () => {
       ["pointerdown", "keydown"].forEach((t) => document.removeEventListener(t, unlock, true));
-      visible.forEach((v) => { const p = v.play(); if (p) p.catch(() => {}); });
+      clips.forEach((v) => { if (!v.paused) return; const p = v.play(); if (p) p.then(() => { if (!v.matches(".app-clip:hover video")) stop(v); }).catch(() => {}); });
     };
+    const stop = (v) => { v.pause(); v.currentTime = 0; };
     ["pointerdown", "keydown"].forEach((t) => document.addEventListener(t, unlock, true));
   }
 }
