@@ -483,3 +483,18 @@ if (zooms.length && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
   addEventListener("scroll", update, { passive: true });
   addEventListener("resize", update);
 }
+
+// ---------- Embedded project videos: clean poster + play button ----------
+// Native controls only appear once the visitor starts a video, so the poster
+// has no dark control bar over it. Plays with sound (the click is the gesture).
+document.querySelectorAll(".project-grid .video .play-btn").forEach((btn) => {
+  const video = btn.parentElement.querySelector("video");
+  if (!video) return;
+  btn.addEventListener("click", () => {
+    video.controls = true;
+    video.muted = false;
+    const p = video.play();
+    if (p) p.catch(() => {});
+    btn.hidden = true;
+  });
+});
