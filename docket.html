@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Docket · Yulissa Lu</title>
+  <meta name="description" content="Docket keeps a record of every wait at the dock, so truck drivers can claim the detention pay they’re owed.">
+  <link rel="icon" href="assets/images/favicon-light.png" media="(prefers-color-scheme: light)">
+  <link rel="icon" href="assets/images/favicon-dark.png" media="(prefers-color-scheme: dark)">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,400;1,400&family=Space+Grotesk:wght@500&family=Space+Mono&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=2026121401">
+  <script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+</head>
+<body class="page-project page-docket">
+  <div class="cursor" aria-hidden="true"></div>
+
+  <div class="page">
+    <nav class="project-nav grid6">
+      <div class="crumbs">
+        <a class="link-muted" href="index.html"><h3>Home</h3></a>
+        <svg class="icon" viewBox="0 0 15 14" aria-hidden="true"><path class="icon-stroke" d="M1 1v7.5h13L9.5 4 14 8.5 9.5 13"/></svg>
+        <a class="link-muted" href="index.html"><h3>Works</h3></a>
+        <svg class="icon" viewBox="0 0 15 14" aria-hidden="true"><path class="icon-stroke" d="M1 1v7.5h13L9.5 4 14 8.5 9.5 13"/></svg>
+        <h3 class="current">Docket</h3>
+      </div>
+      <div class="nav-toggle"><button class="theme-toggle" aria-label="Light/Dark Toggle"></button></div>
+    </nav>
+
+    <article class="project-hero grid6">
+      <div class="hero-heading"><h2 data-split-words>Docket</h2></div>
+      <div class="hero-overview">
+        <div class="overview-label" data-split-letters>OVERVIEW</div>
+        <p data-rise>An iPhone app that keeps a record of every wait at the dock, so truck drivers can claim the detention pay they’re owed.</p>
+      </div>
+      <div class="hero-icon">
+        <div class="round-icon"><svg viewBox="0 0 11 15" aria-hidden="true"><path class="icon-fill" d="M9.838 10.907 8.771 9.845 11.806 6.827 12.518 6.348 12.434 6.099 11.576 6.203H0V4.683h11.576l.858.125.084-.25-.712-.478L8.771 1.062 9.838 0l4.941 4.912v1.083z" transform="translate(-1.891 2.011) rotate(90 7.5 5.5)"/></svg></div>
+      </div>
+    </article>
+
+    <div class="hero-images-row grid6">
+      <figure class="primary-image is-video">
+        <video src="assets/video/docket-preview.mp4" poster="assets/images/docket-cover.jpg" autoplay muted loop playsinline disablepictureinpicture disableremoteplayback aria-label="Docket walkthrough: pulling in, free time, detention, claims and companies"></video>
+      </figure>
+    </div>
+
+    <section class="information grid6">
+      <div class="info-icon"><svg class="icon" width="15" height="14" viewBox="0 0 15 14" aria-hidden="true"><path class="icon-stroke" d="M1 1v7.5h13L9.5 4 14 8.5 9.5 13"/></svg></div>
+      <div class="info info-date"><h3 class="muted">YEAR</h3><p>2026</p></div>
+      <div class="info info-role"><h3 class="muted">ROLE</h3><p>Designer &amp; Developer</p></div>
+      <div class="info info-services"><h3 class="muted">SERVICES</h3><div><p>Product Design<br>iOS Development<br>Brand Identity</p></div></div>
+    </section>
+
+    <section class="project-about grid6">
+      <div class="about-heading"><h2>About the project</h2></div>
+      <div class="about-icon"><svg class="icon" width="15" height="14" viewBox="0 0 15 14" aria-hidden="true"><path class="icon-stroke" d="M1 1v7.5h13L9.5 4 14 8.5 9.5 13"/></svg></div>
+      <div class="about-description">
+        <div>
+          <h3 class="about-title">Waiting is work.</h3>
+          <p>Truck drivers can lose hours waiting to load or unload. Many carriers pay detention once free time runs out, often after two hours, but only if the driver can prove when they arrived and when they left. Docket times each stop from the phone, turns the time past free time into a claim the driver sends from the dock, and reads the settlement to show what’s still owed.</p>
+          <p><br></p>
+          <p>We built Docket as a working prototype: an iPhone app on TestFlight with a real Live Activity in the Dynamic Island, plus a web build. Claude reads the paperwork drivers already get (bills of lading, rate confirmations, settlements) so nobody types times at the dock. We tested it with 14 drivers across 15 sessions and rebuilt the core flow around what they told us.</p>
+          <p><br></p>
+          <p>I built the first web prototype, set up our Apple Developer account and TestFlight, built the Live Activity, coded the third round of onboarding, and designed the hourglass logo, the lime press state and the amount field. Made with Edward Chen and Luna Pang for Advanced Interaction Design at Carnegie Mellon, Fall 2026.</p>
+          <p><br></p>
+          <p class="about-links"><a href="https://testflight.apple.com/join/WJM62Gyk" target="_blank" rel="noopener">iPhone (TestFlight)</a><a href="https://docket-beta-test.netlify.app/" target="_blank" rel="noopener">Web beta</a><a href="https://github.com/luneop444/Docket" target="_blank" rel="noopener">Code</a><a href="https://www.figma.com/design/UZgLLylAbSayRii5ypbbm4/AIxD-Project-3?node-id=40-5" target="_blank" rel="noopener">Figma</a></p>
+        </div>
+      </div>
+    </section>
+
+    <div class="project-grid grid6 stack">
+      <figure class="shot slide"><img src="assets/images/docket-glance.jpg" alt="Docket at a glance: who it’s for, the problem, what it does and what it runs on, with four app screens" loading="lazy"></figure>
+      <figure class="shot slide"><img src="assets/images/docket-core-flow.jpg" alt="The core flow in 14 steps, from creating an account to getting paid" loading="lazy"></figure>
+    </div>
+    <div class="project-grid grid6 stack">
+      <figure class="shot poster"><img src="assets/images/docket-poster-hourglass.jpg" alt="Launch poster: 4h 18m at the dock, two of them free, $132.50 owed for the rest" loading="lazy"></figure>
+      <figure class="shot poster"><img src="assets/images/docket-poster-road.jpg" alt="Launch poster: Waiting is work, get paid for it, with DOCKET painted on the road behind a truck" loading="lazy"></figure>
+    </div>
+    <div class="project-grid grid6 stack">
+      <figure class="shot slide wide"><img src="assets/images/docket-components.jpg" alt="The components we built and the rule behind each one" loading="lazy"></figure>
+    </div>
+
+    <nav class="back-next grid6">
+      <div class="back">
+        <svg viewBox="0 0 15 11" aria-hidden="true"><path class="icon-fill" d="M9.838 10.907 8.771 9.845 11.806 6.827 12.518 6.348 12.434 6.099 11.576 6.203H0V4.683h11.576l.858.125.084-.25-.712-.478L8.771 1.062 9.838 0l4.941 4.912v1.083z" transform="translate(0.109 0.011) rotate(180 7.5 5.5)"/></svg>
+        <p class="h3"><a class="link-muted" href="index.html">BACK TO HOME</a></p>
+      </div>
+      <div class="next">
+        <p class="h3"><a class="link-muted" href="time-based-media.html">NEXT PROJECT</a></p>
+        <svg viewBox="0 0 15 11" aria-hidden="true"><path class="icon-fill" d="M9.838 10.907 8.771 9.845 11.806 6.827 12.518 6.348 12.434 6.099 11.576 6.203H0V4.683h11.576l.858.125.084-.25-.712-.478L8.771 1.062 9.838 0l4.941 4.912v1.083z" transform="translate(0.109 0.011)"/></svg>
+      </div>
+    </nav>
+
+    <!-- Footer: same block on every page -->
+    <footer class="site-footer grid6">
+      <h3 class="footer-cta">LET'S GET IN TOUCH</h3>
+      <div class="socials">
+        <a class="social" href="mailto:yulissawlu@gmail.com" target="_blank"><h3>Email</h3></a>
+        <a class="social" href="https://www.linkedin.com/in/yulissalu/" target="_blank" rel="noopener"><h3>LinkedIn</h3></a>
+        <a class="social" href="https://drive.google.com/file/d/1TYutL1owKwUc8M429dawIwB77IbBxhwb/view?usp=share_link" target="_blank" rel="noopener"><h3>Resume</h3></a>
+      </div>
+      <p class="clock" data-clock></p>
+    </footer>
+  </div>
+
+  <script src="js/vendor/lenis-1.0.29.min.js"></script>
+  <script src="js/main.js?v=2026121401"></script>
+</body>
+</html>
