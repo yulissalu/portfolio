@@ -44,6 +44,10 @@
 
 html { -webkit-text-size-adjust: 100%; }
 
+/* Stop a sideways trackpad swipe from triggering the browser's Back gesture
+   (which jumped visitors from a project page back to Home). */
+html, body { overscroll-behavior-x: none; }
+
 body {
   margin: 0;
   background: var(--bg);
