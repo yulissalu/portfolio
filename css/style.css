@@ -281,7 +281,7 @@ html.lenis, html.lenis body { height: auto; }
   border: 0;
 }
 
-.home-about { padding: 64px; }
+.home-about { padding: 30px 64px 8px; }
 .home-about .about-heading { grid-column: span 3; }
 .home-about .about-heading h2 { max-width: 600px; user-select: none; }
 .home-about .about-text { grid-column: 1 / -1; justify-self: center; max-width: 620px; text-align: center; }
