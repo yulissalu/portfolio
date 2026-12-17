@@ -23,18 +23,21 @@
   // the orb palette, always ending on a strong color for contrast.
   const PAPER_BASE = hex("#FFFFFF"), INK_BASE = hex("#07080F");
   const P = (h) => hex(h);
+  // Saturated, electric colors (indigo, electric blue, violet, hot magenta,
+  // orange, red-orange, amber); no pastels.
   const ON_PAPER = [   // color paths that start from white
-    [P("#C9C2F2"), P("#72C6EE"), P("#2F86E0"), P("#1838B0")],
-    [P("#F4B4D8"), P("#FF8B57"), P("#FF5A1E")],
-    [P("#72C6EE"), P("#2F86E0"), P("#1838B0"), P("#0A0F2E")],
-    [P("#F4B4D8"), P("#C9C2F2"), P("#2F86E0")],
+    [P("#7A3CFF"), P("#2F5BFF"), P("#1A1A8C")],
+    [P("#FF4FD2"), P("#FF8A1F"), P("#FF3B2E")],
+    [P("#3D6BFF"), P("#7A3CFF"), P("#F24BD0")],
+    [P("#FF8A1F"), P("#F24BD0"), P("#3A2BD8")],
   ];
   const ON_INK = [     // color paths that start from black
-    [P("#0A0F2E"), P("#1838B0"), P("#2F86E0"), P("#72C6EE")],
-    [P("#5A1A0A"), P("#FF5A1E"), P("#FF8B57"), P("#F4B4D8")],
+    [P("#1A1A8C"), P("#3D6BFF"), P("#F24BD0"), P("#FF8A1F")],
+    [P("#5A0F0A"), P("#FF3B2E"), P("#FF8A1F"), P("#FFB547")],
   ];
   const buildLut = (base, path) => {
-    const stops = [[0, base], ...path.map((c, n) => [0.22 + (0.78 * n) / Math.max(1, path.length - 1), c])];
+    // A short hop from the base straight into saturated color (no pastel band).
+    const stops = [[0, base], ...path.map((c, n) => [0.12 + (0.88 * n) / Math.max(1, path.length - 1), c])];
     const lut = new Uint8Array(256 * 3);
     for (let n = 0; n < 256; n++) {
       const t = n / 255;
