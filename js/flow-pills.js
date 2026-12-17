@@ -6,7 +6,7 @@
 //   - throwing or spinning a pill sloshes the color inside it (inertia),
 //   - pills hitting each other or a wall swirl the color at the contact point.
 // The colors slowly relax back toward each pill's own composition. The fluid
-// carries a position on the palette ramp rather than RGB, so colors never mix
+// carries a position along each pill's color path rather than RGB, so colors never mix
 // into mud.
 // The color only moves when the visitor touches, drags or throws a pill. A WebGL
 // canvas draws the result flat, with grain and a soft glow of each pill's own
@@ -17,30 +17,37 @@
 // is made transparent once the mask is ready.
 (function () {
   const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
-  // One shared color ramp, taken from the orb reference: deep navy, royal
-  // blue, sky, lavender, pink, peach, orange. Like a gradient-shape
-  // collection, every pill shows its own window of the same ramp at its own
-  // angle, with a gentle curve in the bands, so the set reads as one system.
-  const RAMP = [
-    [0.0, hex("#0A0F2E")], [0.16, hex("#1838B0")], [0.31, hex("#2F86E0")], [0.45, hex("#72C6EE")],
-    [0.59, hex("#C9C2F2")], [0.73, hex("#F4B4D8")], [0.86, hex("#FF8B57")], [1.0, hex("#FF5A1E")],
+  // Black/white inversion with gradient accents. Word pills sit on a white
+  // base (black text), circles on a black base (light icon); dark mode flips
+  // them. Each pill's color runs out from its base along its own path through
+  // the orb palette, always ending on a strong color for contrast.
+  const PAPER_BASE = hex("#FFFFFF"), INK_BASE = hex("#07080F");
+  const P = (h) => hex(h);
+  const ON_PAPER = [   // color paths that start from white
+    [P("#C9C2F2"), P("#72C6EE"), P("#2F86E0"), P("#1838B0")],
+    [P("#F4B4D8"), P("#FF8B57"), P("#FF5A1E")],
+    [P("#72C6EE"), P("#2F86E0"), P("#1838B0"), P("#0A0F2E")],
+    [P("#F4B4D8"), P("#C9C2F2"), P("#2F86E0")],
   ];
-  const ramp = (t) => {
-    t = Math.max(0, Math.min(1, t));
-    for (let n = 1; n < RAMP.length; n++) {
-      if (t <= RAMP[n][0]) {
-        const [t0, a] = RAMP[n - 1], [t1, b] = RAMP[n];
+  const ON_INK = [     // color paths that start from black
+    [P("#0A0F2E"), P("#1838B0"), P("#2F86E0"), P("#72C6EE")],
+    [P("#5A1A0A"), P("#FF5A1E"), P("#FF8B57"), P("#F4B4D8")],
+  ];
+  const buildLut = (base, path) => {
+    const stops = [[0, base], ...path.map((c, n) => [0.22 + (0.78 * n) / Math.max(1, path.length - 1), c])];
+    const lut = new Uint8Array(256 * 3);
+    for (let n = 0; n < 256; n++) {
+      const t = n / 255;
+      let c = stops[stops.length - 1][1];
+      for (let m = 1; m < stops.length; m++) if (t <= stops[m][0]) {
+        const [t0, a] = stops[m - 1], [t1, b] = stops[m];
         let f = (t - t0) / (t1 - t0); f = f * f * (3 - 2 * f);
-        return a.map((v, i) => v + (b[i] - v) * f);
+        c = a.map((v, i) => v + (b[i] - v) * f); break;
       }
+      c.forEach((v, i) => (lut[n * 3 + i] = Math.round(v * 255)));
     }
-    return RAMP[RAMP.length - 1][1].slice();
+    return lut;
   };
-  // Dominant ramp position per pill (page order, cycled): orange, navy,
-  // sky, pink, royal blue, lavender.
-  const DOMINANT = [0.95, 0.06, 0.45, 0.74, 0.2, 0.6];
-  const LUT = new Uint8Array(1024 * 3);
-  for (let n = 0; n < 1024; n++) ramp(n / 1023).forEach((v, i) => (LUT[n * 3 + i] = Math.round(v * 255)));
 
   const VERT = `attribute vec2 a; void main(){ gl_Position = vec4(a, 0., 1.); }`;
   const FRAG = `
@@ -95,8 +102,8 @@ void main(){
     float wl = dot(mix(wide, wide * wide * (3. - 2. * wide), .45), vec3(.299, .587, .114));
     float mx = max(col.r, max(col.g, col.b)) + 1e-4;
     vec3 hue = col / mx;
-    vec3 deep = hue * hue * .24;                 // deep tone of the hue
-    vec3 tint = mix(hue, vec3(1.), .55);         // light tint of the hue
+    vec3 deep = hue * hue * .1;                  // near-black, tinted by the hue
+    vec3 tint = mix(hue, vec3(1.), .72);         // near-white, tinted by the hue
     vec3 ink = mix(tint, deep, smoothstep(.36, .44, wl));
     col = mix(col, ink, m);
 
@@ -109,6 +116,9 @@ void main(){
   float emx = max(edge.r, max(edge.g, edge.b)), emn = min(edge.r, min(edge.g, edge.b));
   float em = (emx - emn) * (.6 + .4 * emx);
   float glow = uGlow * em * exp(-max(d, 0.) / 16.) * (1. - alpha) * (.8 + g * .7);
+  // Fade the glow out before the edges of the hero area, so it's never cut off.
+  vec2 toEdge = min(frag, uRes - frag);
+  glow *= smoothstep(0., 36., min(toEdge.x, toEdge.y));
   vec4 halo = vec4(edge * glow, glow);
   gl_FragColor = vec4(col * alpha, alpha) + halo;
 }`;
@@ -323,18 +333,17 @@ void main(){
       const cell = Math.max(3, Math.min(6, h / 14));
       const nx = Math.max(10, Math.round(w / cell)), ny = Math.max(8, Math.round(h / cell));
       const solid = el.classList.contains("solid");
-      // This pill's take on the ramp: one dominant color (a different one
-      // per pill) filling most of it, with the other colors squeezed toward
-      // one end. "power" sets how dominant: high ≈ 90/10, low ≈ 60/40.
+      // Where the color pools in from (angle), how much of the pill it takes
+      // (split: from a sliver to about half), how it falls off (power), and a
+      // thin gradient edge in place of the old outline.
       const look = {
         ang: Math.random() * Math.PI * 2,
-        main: DOMINANT[i % DOMINANT.length],
-        power: 1.6 + Math.random() * 3.4,
-        split: (Math.random() - 0.5) * 0.9,           // where the dominant area ends
-        reach: 0.45 + Math.random() * 0.4,           // how far along the ramp the minority colors go
-        bend: (Math.random() - 0.5) * 0.35,
+        split: -0.1 + Math.random() * 0.85,
+        power: 1.1 + Math.random() * 1.4,
+        rim: 0.32 + Math.random() * 0.14,
+        rimW: Math.max(3, h * 0.07),
+        path: i,
       };
-      if (look.main > 0.5) look.reach *= -1;          // always run back into the ramp
       const pl = {
         body, el, hw: w / 2, hh: h / 2, rad, nx, ny, cell, fl: new Fluid(nx, ny), solid,
         look,
@@ -355,28 +364,33 @@ void main(){
     // Paint each pill's target composition.
     const compose = (pl) => {
       const { fl, nx, ny, cell, look } = pl;
+      const onInk = pl.solid !== dark;                 // black base (light icon)
+      const paths = onInk ? ON_INK : ON_PAPER;
+      pl.onInk = onInk;
+      pl.lut = buildLut(onInk ? INK_BASE : PAPER_BASE, paths[look.path % paths.length]);
       const ca = Math.cos(look.ang), sa = Math.sin(look.ang);
       const ext = Math.abs(pl.hw * ca) + Math.abs(pl.hh * sa);   // half-extent along the gradient
       for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
         const k = j * nx + i;
         const X = (i + 0.5) * cell - pl.hw, Y = (j + 0.5) * cell - pl.hh;
         const u = (X * ca + Y * sa) / ext;                          // -1..1 along the pill
-        const across = (-X * sa + Y * ca) / ext;
-        // Past the split point, the color runs off along the ramp on a power
-        // curve, so most of the pill stays on the dominant color.
+        // 0 = the pill's base (white or black), 1 = the far end of its color
+        // path. The fluid carries this position, not a color, so anything it
+        // blends stays on the pill's own path and never turns muddy.
         const q = Math.max(0, (u - look.split) / (1 - look.split));
-        const t = look.main + look.reach * Math.pow(q, look.power) + look.bend * across * across;
-        // The fluid carries a position on the palette ramp, not a color, so
-        // anything it blends stays on the palette and never turns muddy.
-        fl.tr[k] = Math.max(0, Math.min(1, t));
+        const side = Math.pow(q, look.power);
+        const edge = look.rim * Math.exp(-Math.max(0, -sdRR(X, Y, pl.hw, pl.hh, pl.rad)) / look.rimW);
+        fl.tr[k] = Math.min(1, 1 - (1 - side) * (1 - edge));
       }
       fl.r.set(fl.tr);
     };
-    pills.forEach(compose);
     const readTheme = () => {
       const bg = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
       const m = bg.match(/^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i);
-      dark = m ? (parseInt(m[1], 16) + parseInt(m[2], 16) + parseInt(m[3], 16)) / 3 < 128 : false;
+      const d = m ? (parseInt(m[1], 16) + parseInt(m[2], 16) + parseInt(m[3], 16)) / 3 < 128 : false;
+      if (d === dark && pills[0].lut) return;
+      dark = d;
+      pills.forEach(compose);                          // the inversion flips with the theme
     };
     readTheme();
     new MutationObserver(readTheme).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class"] });
@@ -477,8 +491,8 @@ void main(){
         const { buf, vbuf } = pl;
         for (let k = 0, n = nx * ny; k < n; k++) {
           const o = k * 4;
-          const li = Math.max(0, Math.min(1023, Math.round(fl.r[k] * 1023))) * 3;
-          buf[o] = LUT[li]; buf[o + 1] = LUT[li + 1]; buf[o + 2] = LUT[li + 2]; buf[o + 3] = 255;
+          const li = Math.max(0, Math.min(255, Math.round(fl.r[k] * 255))) * 3, L = pl.lut;
+          buf[o] = L[li]; buf[o + 1] = L[li + 1]; buf[o + 2] = L[li + 2]; buf[o + 3] = 255;
           const u = fl.u[k], v = fl.v[k];
           vbuf[o] = clamp8(128 + u * 40); vbuf[o + 1] = clamp8(128 + v * 40);
           vbuf[o + 2] = clamp8(Math.hypot(u, v) * 160); vbuf[o + 3] = 255;
