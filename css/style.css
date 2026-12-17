@@ -316,6 +316,11 @@ html.lenis, html.lenis body { height: auto; }
 .gl-pills .pill { background: transparent; box-shadow: none; }
 .gl-pills .pill::before,
 .gl-pills .pill::after { display: none; }
+/* Text and icons are drawn inside the material by the shader; the DOM text
+   stays for layout and goes transparent once its mask is ready. */
+.gl-pills .pill.in-material { color: transparent; }
+.gl-pills .pill.in-material svg { fill: transparent; }
+.gl-pills .pill.in-material .dot { background: transparent; }
 @media (prefers-reduced-motion: reduce) {
   .pill::before { filter: none; }
 }

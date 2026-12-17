@@ -1,31 +1,37 @@
 // Grainy-gradient pills (homepage hero).
 // Each pill holds a small 2D fluid simulation (stable fluids, on the CPU) that
-// carries soft blobs of the site's colors. Real forces move the fluid:
+// carries soft bands of color. Real forces move the fluid:
 //   - the cursor drags the color along as it moves across a pill,
-//   - pressing pushes the color outward from the finger,
+//   - pressing pushes the color outward from the cursor,
 //   - throwing or spinning a pill sloshes the color inside it (inertia),
 //   - pills hitting each other or a wall swirl the color at the contact point.
-// The colors slowly relax back toward each pill's own composition, so the
-// palette never turns to mud. A WebGL canvas behind the text draws the result
-// with film grain and a soft colored aura; the text stays real DOM text.
+// The colors slowly relax back toward each pill's own composition.
+// A WebGL canvas draws the result as a soft gel: hue-preserving shading and a
+// sheen give it volume, the edges refract, the brightest color glows past the
+// edge, and moving fluid glows a little. The pill's text or icon is drawn into
+// a mask (same font and size as the DOM text) and rendered in the same
+// material — a deep tone of the fluid for text, a luminous tone for icons —
+// so it ripples and refracts with the flow. The DOM text stays for layout and
+// is made transparent once the mask is ready.
 (function () {
   const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
-  // Palette drawn from the Eclipse poster (TSA Culture Night): coral red,
-  // orange, periwinkle, blush, mint, cream, on a warm near-black.
+  // Neighboring hues only (no complements mixed in one pill), with contrast
+  // coming from value: deep violet and plum up to butter and blush.
   const C = {
-    coral: hex("#FF2D46"), orange: hex("#FF7A2E"), peri: hex("#6F7DFF"), blue: hex("#4257F5"),
-    blush: hex("#FF9FB6"), mint: hex("#6FE3BF"), cream: hex("#FFF1DE"), violet: hex("#8B5BFF"),
+    violet: hex("#6A4CFF"), peri: hex("#8FA0FF"), lilac: hex("#C9AEFF"), magenta: hex("#F23D9E"),
+    coral: hex("#FF4A5C"), orange: hex("#FF8C3A"), butter: hex("#FFD27A"), blush: hex("#FFB3CC"),
+    deepViolet: hex("#2E1F9E"), plum: hex("#7E1656"),
   };
-  const PAPER = hex("#FFF4E8"), NIGHT = hex("#120A0C");
-  // Blob recipes, per pill in page order (cycled if there are more).
-  // Desktop order: BHA, star, UX/UI, Visual Artist, arrow, HCI.
+  // Per pill in page order (cycled). Desktop: BHA, star, UX/UI, Visual Artist, arrow, HCI.
+  // Pills: color bands along the length. Circles: a deep jewel base with color
+  // pooled toward one rim.
   const RECIPES = [
-    [["peri", .95], ["blush", 1], ["mint", .8]],
-    [["coral", 1], ["peri", 1]],
-    [["peri", 1], ["coral", .95], ["cream", .8]],
-    [["coral", 1], ["orange", 1], ["blush", .85]],
-    [["blue", 1], ["mint", .85]],
-    [["orange", 1], ["peri", .95], ["blush", .7]],
+    { bands: ["peri", "lilac", "blush"] },
+    { base: "deepViolet", rim: ["magenta", "peri"] },
+    { bands: ["violet", "magenta", "coral"] },
+    { bands: ["coral", "orange", "butter"] },
+    { base: "plum", rim: ["orange", "coral"] },
+    { bands: ["magenta", "blush", "orange"] },
   ];
 
   const VERT = `attribute vec2 a; void main(){ gl_Position = vec4(a, 0., 1.); }`;
@@ -33,8 +39,11 @@
 precision highp float;
 uniform vec2 uRes; uniform float uDpr;
 uniform vec2 uC; uniform vec2 uHalf; uniform float uRad; uniform float uAng;
-uniform vec2 uTexel; uniform sampler2D uDye; uniform float uGlow; uniform float uDarkBg;
-uniform vec3 uPtr;      // local pointer x, y, press amount
+uniform vec2 uTexel;
+uniform sampler2D uDye;   // fluid color
+uniform sampler2D uVel;   // fluid velocity (rg) and speed (b)
+uniform sampler2D uMask;  // the pill's text / icon
+uniform float uHasMask; uniform float uTone; uniform float uGlow; uniform float uDarkBg;
 float sdRR(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
 float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 vec3 dye(vec2 uv, float spread){
@@ -42,6 +51,7 @@ vec3 dye(vec2 uv, float spread){
   return (texture2D(uDye, uv).rgb * 2. + texture2D(uDye, uv + vec2(o.x, 0.)).rgb + texture2D(uDye, uv - vec2(o.x, 0.)).rgb
         + texture2D(uDye, uv + vec2(0., o.y)).rgb + texture2D(uDye, uv - vec2(0., o.y)).rgb) / 6.;
 }
+float mask(vec2 uv){ return uHasMask * texture2D(uMask, clamp(uv, 0., 1.)).r; }
 void main(){
   vec2 frag = vec2(gl_FragCoord.x, uRes.y * uDpr - gl_FragCoord.y) / uDpr;
   vec2 rel = frag - uC;
@@ -51,42 +61,65 @@ void main(){
   float g = hash(floor(frag * uDpr)) - .5;
   float alpha = 1. - smoothstep(-.7, .7, d);
 
-  // Outward direction of the nearest edge (from the distance field).
   vec2 nrm = normalize(vec2(sdRR(p + vec2(1., 0.), uHalf, uRad) - sdRR(p - vec2(1., 0.), uHalf, uRad),
                             sdRR(p + vec2(0., 1.), uHalf, uRad) - sdRR(p - vec2(0., 1.), uHalf, uRad)) + 1e-5);
   vec2 uv = p / uHalf * .5 + .5;
-  vec2 nUv = nrm / uHalf * .5;            // one CSS px along the normal, in uv
+  vec2 nUv = nrm / uHalf * .5;            // one CSS px along the edge normal, in uv
+  vec2 px = .5 / uHalf;                   // one CSS px, in uv
 
   vec3 col = vec3(0.);
   if (alpha > 0.) {
-    // Refraction: near the edge the color bends inward like a lens, and the
-    // channels split apart (chromatic aberration).
+    vec4 vs = texture2D(uVel, uv);
+    vec2 vel = (vs.rg - .5) * 6.4;        // cells per frame
+    float speed = vs.b;
+
+    // Refraction: near the edge the color bends inward like a lens and the
+    // channels split slightly.
     float e = 1. - smoothstep(0., 16., -d);
     vec2 bend = -nUv * e * e * 14.;
-    vec2 split = nUv * e * 5.;
+    vec2 split = nUv * e * 4.;
     col = vec3(dye(clamp(uv + bend + split, 0., 1.), .7).r,
                dye(clamp(uv + bend, 0., 1.), .7).g,
                dye(clamp(uv + bend - split, 0., 1.), .7).b);
-    // Emission: the brightest, most saturated color glows from within.
-    float lum = dot(col, vec3(.299, .587, .114));
-    col = mix(vec3(lum), col, 1.22);                  // bolder
-    float mx = max(col.r, max(col.g, col.b)), mn = min(col.r, min(col.g, col.b));
-    col += col * (mx - mn) * .3;
-    // Press flare: a soft four-point star where the pill is touched.
-    vec2 q = p - uPtr.xy;
-    float star = exp(-dot(q, q) / 260.) + .55 * exp(-abs(q.x) * .32 - abs(q.y) * .05) + .55 * exp(-abs(q.y) * .32 - abs(q.x) * .05);
-    col += vec3(1., .96, .9) * star * uPtr.z * .9;
-    col += g * .14;                                   // film grain
+
+    // Volume: a soft gel slab lit from the upper left. Shading multiplies the
+    // color (keeps the hue, never greys it); the rim deepens like a gel.
+    float B = min(uRad, 20.);
+    float t = clamp(-d / B, 0., 1.);
+    float tilt = (1. - t) * (1. - t) * 1.4;
+    vec2 nw = vec2(c * nrm.x - s * nrm.y, s * nrm.x + c * nrm.y);  // edge normal on screen
+    vec3 n = normalize(vec3(nw * tilt, 1.));
+    vec3 L = normalize(vec3(-.45, -.6, .75));
+    float shade = dot(n, L);
+    col *= .8 + .32 * shade;
+    col = mix(col, col * col * 1.15, (1. - t) * .3);
+    vec3 H = normalize(L + vec3(0., 0., 1.));
+    float spec = pow(max(dot(n, H), 0.), 28.);
+    col += vec3(1., .97, .95) * spec * .22 * (1. - t * .6);
+
+    // Moving fluid glows a little.
+    col += col * speed * .5;
+
+    // Text / icon in the same material, carried by the flow and refracted.
+    vec2 tuv = uv + vel * uTexel * 1.4;
+    vec2 tsp = px * (.45 + speed * 2.5);
+    vec3 m = vec3(mask(tuv + tsp), mask(tuv), mask(tuv - tsp));
+    vec3 ink = uTone < .5 ? col * col * .4 : mix(col, vec3(1., .97, .95), .8);
+    if (uTone > .5) {
+      float halo = (mask(tuv + px * vec2(4., 0.)) + mask(tuv - px * vec2(4., 0.)) + mask(tuv + px * vec2(0., 4.)) + mask(tuv - px * vec2(0., 4.))) * .25;
+      col += ink * halo * .35;            // icons emit a soft glow
+    }
+    col = mix(col, ink, m);
+
+    col += g * .13;                       // film grain
     col = clamp(col, 0., 1.);
   }
 
-  // Corona: the pill's own colors glow past its edge (emission only, never a
-  // dark shadow). Weighted by how bright and saturated the edge color is.
+  // Corona: the pill's own colors glow past its edge (light only, no shadow).
   vec3 edge = dye(clamp(uv - nUv * max(d, 0.), 0., 1.), 3.);
   float emx = max(edge.r, max(edge.g, edge.b)), emn = min(edge.r, min(edge.g, edge.b));
   float em = (emx - emn) * (.6 + .4 * emx);
   float glow = uGlow * em * exp(-max(d, 0.) / 16.) * (1. - alpha) * (.8 + g * .7);
-  // On a dark page the glow adds light; on a light page it tints.
   vec4 halo = vec4(edge * glow, glow * mix(1., .45, uDarkBg));
   gl_FragColor = vec4(col * alpha, alpha) + halo;
 }`;
@@ -100,6 +133,57 @@ void main(){
     gl.shaderSource(sh, src); gl.compileShader(sh);
     if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh));
     return sh;
+  }
+
+  // Draw a pill's text, dot and icons into a white-on-black mask canvas, at
+  // the exact positions the DOM lays them out. Measured before any rotation.
+  async function buildMask(el, w, h, scale) {
+    const cv = document.createElement("canvas");
+    cv.width = Math.ceil(w * scale); cv.height = Math.ceil(h * scale);
+    const ctx = cv.getContext("2d");
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.scale(scale, scale);
+    ctx.fillStyle = "#fff";
+    const box = el.getBoundingClientRect();
+    const cs = getComputedStyle(el);
+    ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    const jobs = [];
+    el.childNodes.forEach((node) => {
+      if (node.nodeType === 3 && node.textContent.trim()) {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const r = range.getBoundingClientRect();
+        const m = ctx.measureText(node.textContent);
+        const asc = m.fontBoundingBoxAscent ?? parseFloat(cs.fontSize) * 0.8;
+        const desc = m.fontBoundingBoxDescent ?? parseFloat(cs.fontSize) * 0.2;
+        const base = r.top - box.top + (r.height - (asc + desc)) / 2 + asc;
+        ctx.textBaseline = "alphabetic";
+        ctx.fillText(node.textContent, r.left - box.left, base);
+      } else if (node.nodeType === 1 && node.tagName.toLowerCase() === "svg") {
+        const r = node.getBoundingClientRect();
+        const clone = node.cloneNode(true);
+        clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+        clone.setAttribute("width", r.width); clone.setAttribute("height", r.height);
+        clone.querySelectorAll("path, circle, rect, polygon").forEach((n) => n.setAttribute("fill", "#fff"));
+        const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(clone)], { type: "image/svg+xml" }));
+        jobs.push(new Promise((res) => {
+          const img = new Image();
+          img.onload = () => { ctx.drawImage(img, r.left - box.left, r.top - box.top, r.width, r.height); URL.revokeObjectURL(url); res(); };
+          img.onerror = () => { URL.revokeObjectURL(url); res(); };
+          img.src = url;
+        }));
+      } else if (node.nodeType === 1) {
+        const r = node.getBoundingClientRect();
+        const rad = Math.min(r.width, r.height) / 2;
+        ctx.beginPath();
+        ctx.roundRect ? ctx.roundRect(r.left - box.left, r.top - box.top, r.width, r.height, rad)
+          : ctx.arc(r.left - box.left + rad, r.top - box.top + rad, rad, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
+    await Promise.all(jobs);
+    return cv;
   }
 
   // ---------- Fluid (one per pill) ----------
@@ -227,8 +311,20 @@ void main(){
     gl.enable(gl.SCISSOR_TEST);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
     const U = {};
-    ["uRes", "uDpr", "uC", "uHalf", "uRad", "uAng", "uTexel", "uDye", "uGlow", "uDarkBg", "uPtr"].forEach((n) => (U[n] = gl.getUniformLocation(prog, n)));
-    gl.uniform1i(U.uDye, 0);
+    ["uRes", "uDpr", "uC", "uHalf", "uRad", "uAng", "uTexel", "uDye", "uVel", "uMask", "uHasMask", "uTone", "uGlow", "uDarkBg"]
+      .forEach((n) => (U[n] = gl.getUniformLocation(prog, n)));
+    gl.uniform1i(U.uDye, 0); gl.uniform1i(U.uVel, 1); gl.uniform1i(U.uMask, 2);
+
+    const makeTex = (w, h) => {
+      const tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      if (w) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      return tex;
+    };
 
     let dark = false;
     const pills = bodies.map((body, i) => {
@@ -237,67 +333,60 @@ void main(){
       const rad = Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, w / 2, h / 2);
       const cell = Math.max(3, Math.min(6, h / 14));
       const nx = Math.max(10, Math.round(w / cell)), ny = Math.max(8, Math.round(h / cell));
-      const fl = new Fluid(nx, ny);
-      const tex = gl.createTexture();
-      gl.bindTexture(gl.TEXTURE_2D, tex);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, nx, ny, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-      // Blob layout: a few soft blobs at random spots, stretched along the pill.
-      // Blob layout. Pills: color areas spread along the length so they stay
-      // distinct instead of averaging to grey. Circles: an eclipse, a dark core
-      // with color pooled toward one rim.
       const solid = el.classList.contains("solid");
       const recipe = RECIPES[i % RECIPES.length];
-      const rim = Math.random() * Math.PI * 2;
-      const blobs = recipe.map(([name, amt], n) => solid
-        ? { col: C[name], amt, x: 0.5 + Math.cos(rim + n * 1.3) * 0.42, y: 0.5 + Math.sin(rim + n * 1.3) * 0.42, sx: 0.26, sy: 0.26 }
-        : { col: C[name], amt,
-            x: (n + 0.5) / recipe.length + (Math.random() - 0.5) * 0.18, y: 0.2 + Math.random() * 0.6,
-            sx: 0.16 + Math.random() * 0.1, sy: 0.4 + Math.random() * 0.3 });
-      return {
-        body, el, hw: w / 2, hh: h / 2, rad, nx, ny, cell, fl, tex, blobs,
-        solid: el.classList.contains("solid"), buf: new Uint8Array(nx * ny * 4),
-        pv: { x: 0, y: 0, a: 0 }, last: null, press: 0, lx: 0, ly: 0,
+      const rimA = Math.random() * Math.PI * 2;
+      const bands = recipe.bands || [];
+      const blobs = solid
+        ? (recipe.rim || []).map((name, n) => ({ col: C[name], x: 0.5 + Math.cos(rimA + n * 1.2) * 0.42, y: 0.5 + Math.sin(rimA + n * 1.2) * 0.42 }))
+        : bands.map((name, n) => ({ col: C[name], x: (n + 0.5) / bands.length + (Math.random() - 0.5) * 0.16, y: 0.25 + Math.random() * 0.5 }));
+      const pl = {
+        body, el, hw: w / 2, hh: h / 2, rad, nx, ny, cell, fl: new Fluid(nx, ny), solid,
+        base: C[recipe.base || "violet"], blobs,
+        tex: makeTex(nx, ny), vtex: makeTex(nx, ny), mtex: null,
+        buf: new Uint8Array(nx * ny * 4), vbuf: new Uint8Array(nx * ny * 4),
+        pv: { x: 0, y: 0, a: 0 },
       };
+      // The text / icon mask; the DOM text goes transparent once it's ready.
+      buildMask(el, w, h, 2).then((cv) => {
+        pl.mtex = makeTex();
+        gl.bindTexture(gl.TEXTURE_2D, pl.mtex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv);
+        el.classList.add("in-material");
+      }).catch(() => {});
+      return pl;
     });
 
-    // Paint each pill's target composition (and reset its color to it).
-    const compose = (pl, reset) => {
-      const { fl, nx, ny, blobs } = pl;
-      const ink = pl.solid;                    // circles are dark with a white icon, in both themes
-      const base = ink ? NIGHT : PAPER;
+    // Paint each pill's target composition.
+    const compose = (pl) => {
+      const { fl, nx, ny, blobs, solid, base } = pl;
       for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
         const k = j * nx + i, x = i / (nx - 1), y = j / (ny - 1);
-        // Light pills: start from the nearest color area so there's no blank paper.
-        let c = base.slice();
-        if (!ink) {
-          let ws = 0; const acc = [0, 0, 0];
+        let c;
+        if (solid) {
+          c = base.slice();
           blobs.forEach((bl) => {
-            const w = Math.exp(-(((x - bl.x) / 0.2) ** 2));
-            ws += w; bl.col.forEach((v, n) => (acc[n] += (v * .9 + .1) * w));
+            const w = Math.exp(-(((x - bl.x) / 0.27) ** 2 + ((y - bl.y) / 0.27) ** 2) / 2);
+            c = c.map((v, n) => v + (bl.col[n] - v) * w);
           });
-          c = acc.map((v) => v / (ws + 1e-6));
+        } else {
+          // Smooth bands along the length, with a gentle diagonal lean.
+          let ws = 0; c = [0, 0, 0];
+          blobs.forEach((bl) => {
+            const w = Math.exp(-(((x + (y - bl.y) * 0.12 - bl.x) / 0.2) ** 2));
+            ws += w; bl.col.forEach((v, n) => (c[n] += v * w));
+          });
+          c = c.map((v) => v / (ws + 1e-6));
         }
-        blobs.forEach((bl) => {
-          const w = bl.amt * Math.exp(-(((x - bl.x) / bl.sx) ** 2 + ((y - bl.y) / bl.sy) ** 2) / 2);
-          let col = bl.col;
-          if (!ink) col = col.map((v) => v * 0.94 + 0.06);   // lifted slightly so black text stays readable
-          c = c.map((v, n) => v + (col[n] - v) * w);
-        });
         fl.tr[k] = c[0]; fl.tg[k] = c[1]; fl.tb[k] = c[2];
       }
-      if (reset) { fl.r.set(fl.tr); fl.g.set(fl.tg); fl.b.set(fl.tb); }
+      fl.r.set(fl.tr); fl.g.set(fl.tg); fl.b.set(fl.tb);
     };
+    pills.forEach(compose);
     const readTheme = () => {
       const bg = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
       const m = bg.match(/^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i);
-      const d = m ? (parseInt(m[1], 16) + parseInt(m[2], 16) + parseInt(m[3], 16)) / 3 < 128 : false;
-      if (d === dark && pills[0].fl.tr[0]) return;
-      dark = d;
-      pills.forEach((pl) => compose(pl, true));
+      dark = m ? (parseInt(m[1], 16) + parseInt(m[2], 16) + parseInt(m[3], 16)) / 3 < 128 : false;
     };
     readTheme();
     new MutationObserver(readTheme).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class"] });
@@ -362,6 +451,7 @@ void main(){
     };
     resize();
 
+    const clamp8 = (v) => (v < 0 ? 0 : v > 255 ? 255 : v);
     const frame = () => {
       if (stage.clientWidth !== cw || stage.clientHeight !== ch) resize();
       const mdx = ptr.x - ptr.px, mdy = ptr.y - ptr.py;
@@ -375,13 +465,7 @@ void main(){
         pl.pv.x = b.velocity.x; pl.pv.y = b.velocity.y; pl.pv.a = b.angularVelocity;
         const [lax, lay] = toLocalVec(pl, ax, ay);
         const g = reduced.matches ? 0 : 0.9 / pl.cell;
-        // Cursor drags the color along with it.
-        {
-          const [, , lx, ly] = toGrid(pl, ptr.x, ptr.y);
-          const touched = (ptr.down && ptr.in && sdRR(lx, ly, pl.hw, pl.hh, pl.rad) < 0) || drag.body === b;
-          if (touched) { pl.lx = lx; pl.ly = ly; }
-          pl.press += ((touched ? 1 : 0) - pl.press) * (touched ? 0.25 : 0.08);
-        }
+        // Cursor drags the color along with it; holding a pill keeps pushing.
         if (ptr.in && !reduced.matches) {
           const [gx, gy, lx, ly] = toGrid(pl, ptr.x, ptr.y);
           if (sdRR(lx, ly, pl.hw, pl.hh, pl.rad) < 4 && (mdx || mdy)) {
@@ -393,16 +477,19 @@ void main(){
         }
         fl.step({ ax: -lax * g, ay: -lay * g, alpha: reduced.matches ? 0 : alpha * 0.6 }, 0.004);
 
-        // Upload color.
-        const { buf, nx, ny } = pl;
+        // Upload color and velocity.
+        const { buf, vbuf, nx, ny } = pl;
         for (let k = 0, n = nx * ny; k < n; k++) {
-          buf[k * 4] = Math.max(0, Math.min(255, fl.r[k] * 255));
-          buf[k * 4 + 1] = Math.max(0, Math.min(255, fl.g[k] * 255));
-          buf[k * 4 + 2] = Math.max(0, Math.min(255, fl.b[k] * 255));
-          buf[k * 4 + 3] = 255;
+          const o = k * 4;
+          buf[o] = clamp8(fl.r[k] * 255); buf[o + 1] = clamp8(fl.g[k] * 255); buf[o + 2] = clamp8(fl.b[k] * 255); buf[o + 3] = 255;
+          const u = fl.u[k], v = fl.v[k];
+          vbuf[o] = clamp8(128 + u * 40); vbuf[o + 1] = clamp8(128 + v * 40);
+          vbuf[o + 2] = clamp8(Math.hypot(u, v) * 160); vbuf[o + 3] = 255;
         }
         gl.bindTexture(gl.TEXTURE_2D, pl.tex);
         gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, nx, ny, gl.RGBA, gl.UNSIGNED_BYTE, buf);
+        gl.bindTexture(gl.TEXTURE_2D, pl.vtex);
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, nx, ny, gl.RGBA, gl.UNSIGNED_BYTE, vbuf);
       });
 
       gl.viewport(0, 0, canvas.width, canvas.height);
@@ -414,7 +501,6 @@ void main(){
       gl.uniform1f(U.uDpr, dpr);
       gl.uniform1f(U.uGlow, dark ? 0.75 : 0.5);
       gl.uniform1f(U.uDarkBg, dark ? 1 : 0);
-      gl.activeTexture(gl.TEXTURE0);
       pills.forEach((pl) => {
         const b = pl.body, bd = b.bounds, m = 90;
         const x0 = Math.max(0, Math.floor((bd.min.x - m) * dpr));
@@ -423,13 +509,16 @@ void main(){
         const y1 = Math.min(canvas.height, Math.ceil((ch - bd.min.y + m) * dpr));
         if (x1 <= x0 || y1 <= y0) return;
         gl.scissor(x0, y0, x1 - x0, y1 - y0);
-        gl.bindTexture(gl.TEXTURE_2D, pl.tex);
+        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, pl.tex);
+        gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, pl.vtex);
+        gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, pl.mtex || pl.tex);
+        gl.uniform1f(U.uHasMask, pl.mtex ? 1 : 0);
+        gl.uniform1f(U.uTone, pl.solid ? 1 : 0);
         gl.uniform2f(U.uC, b.position.x, b.position.y);
         gl.uniform2f(U.uHalf, pl.hw, pl.hh);
         gl.uniform1f(U.uRad, pl.rad);
         gl.uniform1f(U.uAng, b.angle);
         gl.uniform2f(U.uTexel, 1 / pl.nx, 1 / pl.ny);
-        gl.uniform3f(U.uPtr, pl.lx, pl.ly, pl.press);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
       });
     };
