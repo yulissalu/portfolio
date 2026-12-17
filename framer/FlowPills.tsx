@@ -171,6 +171,18 @@ void main(){
       if (r.width < 1 || r.height < 1) return;
       const clone = svg.cloneNode(true);
       clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+      // Inline <use> references (Framer draws icons from a shared sprite).
+      clone.querySelectorAll("use").forEach((u) => {
+        const href = u.getAttribute("href") || u.getAttribute("xlink:href");
+        const ref = href && href.startsWith("#") ? document.getElementById(href.slice(1)) : null;
+        if (!ref) return;
+        const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        [...ref.childNodes].forEach((c) => g.appendChild(c.cloneNode(true)));
+        const vb = ref.getAttribute("viewBox");
+        if (vb && !clone.getAttribute("viewBox")) clone.setAttribute("viewBox", vb);
+        u.replaceWith(g);
+      });
+      clone.setAttribute("fill", "#fff");
       clone.setAttribute("width", r.width); clone.setAttribute("height", r.height);
       clone.querySelectorAll("*").forEach((n) => {
         const fill = n.getAttribute("fill"), stroke = n.getAttribute("stroke");
