@@ -284,7 +284,7 @@ html.lenis, html.lenis body { height: auto; }
 .home-about { padding: 64px; }
 .home-about .about-heading { grid-column: span 3; }
 .home-about .about-heading h2 { max-width: 600px; user-select: none; }
-.home-about .about-text { grid-column: span 2; }
+.home-about .about-text { grid-column: 1 / -1; justify-self: center; max-width: 620px; text-align: center; }
 
 .works { display: flex; flex-direction: column; gap: 64px; }
 .works-header { padding: 90px 64px 30px; }
@@ -411,7 +411,7 @@ html.lenis, html.lenis body { height: auto; }
   .hero-images { gap: 10px; padding: 0 32px; }
   .home-about { padding: 32px; }
   .home-about .about-heading { grid-column: span 2; }
-  .home-about .about-text { grid-column: span 3; }
+  .home-about .about-text { grid-column: 1 / -1; }
   .works-header { padding: 0 32px; }
   .works-list { grid-template-columns: minmax(1px, 1fr); padding: 0 32px; }
   .home-playground, .experiences { padding: 32px; }
@@ -436,7 +436,7 @@ html.lenis, html.lenis body { height: auto; }
   .clock-frame { aspect-ratio: auto; height: 110px; }
   .home-about { gap: 30px; padding: 30px 16px; }
   .home-about .about-heading { display: none; }
-  .home-about .about-text { grid-column: span 5; }
+  .home-about .about-text { grid-column: 1 / -1; }
   .works { gap: 57px; }
   .works-header { padding: 0 15px; }
   .works-list { padding: 0 16px; }
