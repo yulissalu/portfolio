@@ -243,17 +243,17 @@ html.lenis, html.lenis body { height: auto; }
    ::after   static film grain, blended over the metal.
    The same palettes are used in light and dark mode. */
 :root {
-  --chrome-hi: #f4a3c0;
-  --chrome-a: #8ec5ff;
-  --chrome-b: #b9dcff;
-  --chrome-c: #d4f54c;
-  --chrome-d: #f4a3c0;
+  --chrome-hi: #fff1de;
+  --chrome-a: #6f7dff;
+  --chrome-b: #ff9fb6;
+  --chrome-c: #ff7a2e;
+  --chrome-d: #ff2d46;
   --chrome-ink: #000;
-  --ink-hi: #d4f54c;
-  --ink-a: #101415;
-  --ink-b: #0f3a4a;
-  --ink-c: #2e9aa6;
-  --ink-d: #0066cc;
+  --ink-hi: #ff2d46;
+  --ink-a: #120a0c;
+  --ink-b: #2a1418;
+  --ink-c: #120a0c;
+  --ink-d: #6f7dff;
   --ink-fg: #fafafa;
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.95' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 3 -.9'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
 }

@@ -10,22 +10,22 @@
 // with film grain and a soft colored aura; the text stays real DOM text.
 (function () {
   const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
-  // Site colors: Docket lime, CVS reds, the blues, plus teal / pink / orange
-  // from the project imagery (Time-Based Media, Gopher, Eclipse).
+  // Palette drawn from the Eclipse poster (TSA Culture Night): coral red,
+  // orange, periwinkle, blush, mint, cream, on a warm near-black.
   const C = {
-    lime: hex("#D4F54C"), red: hex("#ff3838"), deepRed: hex("#CC0000"), blue: hex("#0066CC"),
-    sky: hex("#8EC5FF"), ice: hex("#E8F3FE"), teal: hex("#2E9AA6"), pink: hex("#F4A3C0"),
-    orange: hex("#FF9A3D"), ink: hex("#0b1517"),
+    coral: hex("#FF2D46"), orange: hex("#FF7A2E"), peri: hex("#6F7DFF"), blue: hex("#4257F5"),
+    blush: hex("#FF9FB6"), mint: hex("#6FE3BF"), cream: hex("#FFF1DE"), violet: hex("#8B5BFF"),
   };
-  const PAPER = hex("#f4f3ef"), NIGHT = hex("#101415");
-  // Blob recipes, given per pill in page order (cycled if there are more).
+  const PAPER = hex("#FFF4E8"), NIGHT = hex("#120A0C");
+  // Blob recipes, per pill in page order (cycled if there are more).
+  // Desktop order: BHA, star, UX/UI, Visual Artist, arrow, HCI.
   const RECIPES = [
-    [["blue", .8], ["pink", .95], ["lime", .75]],
-    [["blue", 1], ["pink", .75]],
-    [["blue", .9], ["lime", 1], ["sky", .7]],
-    [["red", 1], ["orange", .9], ["pink", .75]],
-    [["teal", 1], ["lime", .95]],
-    [["lime", 1], ["teal", .85], ["sky", .6]],
+    [["peri", .95], ["blush", 1], ["mint", .8]],
+    [["coral", 1], ["peri", 1]],
+    [["peri", 1], ["coral", .95], ["cream", .8]],
+    [["coral", 1], ["orange", 1], ["blush", .85]],
+    [["blue", 1], ["mint", .85]],
+    [["orange", 1], ["peri", .95], ["blush", .7]],
   ];
 
   const VERT = `attribute vec2 a; void main(){ gl_Position = vec4(a, 0., 1.); }`;
@@ -33,11 +33,12 @@
 precision highp float;
 uniform vec2 uRes; uniform float uDpr;
 uniform vec2 uC; uniform vec2 uHalf; uniform float uRad; uniform float uAng;
-uniform vec2 uTexel; uniform sampler2D uDye; uniform float uAura;
+uniform vec2 uTexel; uniform sampler2D uDye; uniform float uGlow; uniform float uDarkBg;
+uniform vec3 uPtr;      // local pointer x, y, press amount
 float sdRR(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
 float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-vec3 dye(vec2 uv){
-  vec2 o = uTexel * .7;
+vec3 dye(vec2 uv, float spread){
+  vec2 o = uTexel * spread;
   return (texture2D(uDye, uv).rgb * 2. + texture2D(uDye, uv + vec2(o.x, 0.)).rgb + texture2D(uDye, uv - vec2(o.x, 0.)).rgb
         + texture2D(uDye, uv + vec2(0., o.y)).rgb + texture2D(uDye, uv - vec2(0., o.y)).rgb) / 6.;
 }
@@ -47,17 +48,47 @@ void main(){
   float c = cos(uAng), s = sin(uAng);
   vec2 p = vec2(c * rel.x + s * rel.y, -s * rel.x + c * rel.y);
   float d = sdRR(p, uHalf, uRad);
-  vec2 uv = clamp(p / uHalf * .5 + .5, 0., 1.);
-  vec3 col = dye(uv);
   float g = hash(floor(frag * uDpr)) - .5;
   float alpha = 1. - smoothstep(-.7, .7, d);
-  // Soft aura of the pill's own colors, fading out past the edge.
-  float aura = uAura * exp(-max(d, 0.) / 11.) * (1. - alpha);
-  col += g * .13;                                   // film grain
-  col *= 1. - .07 * (1. - smoothstep(0., 2.5, -d)); // faint rim for definition
-  col = clamp(col, 0., 1.);
-  float aa = aura * (.85 + g * .6);
-  gl_FragColor = vec4(col * alpha, alpha) + vec4(col * aa, aa);
+
+  // Outward direction of the nearest edge (from the distance field).
+  vec2 nrm = normalize(vec2(sdRR(p + vec2(1., 0.), uHalf, uRad) - sdRR(p - vec2(1., 0.), uHalf, uRad),
+                            sdRR(p + vec2(0., 1.), uHalf, uRad) - sdRR(p - vec2(0., 1.), uHalf, uRad)) + 1e-5);
+  vec2 uv = p / uHalf * .5 + .5;
+  vec2 nUv = nrm / uHalf * .5;            // one CSS px along the normal, in uv
+
+  vec3 col = vec3(0.);
+  if (alpha > 0.) {
+    // Refraction: near the edge the color bends inward like a lens, and the
+    // channels split apart (chromatic aberration).
+    float e = 1. - smoothstep(0., 16., -d);
+    vec2 bend = -nUv * e * e * 14.;
+    vec2 split = nUv * e * 5.;
+    col = vec3(dye(clamp(uv + bend + split, 0., 1.), .7).r,
+               dye(clamp(uv + bend, 0., 1.), .7).g,
+               dye(clamp(uv + bend - split, 0., 1.), .7).b);
+    // Emission: the brightest, most saturated color glows from within.
+    float lum = dot(col, vec3(.299, .587, .114));
+    col = mix(vec3(lum), col, 1.22);                  // bolder
+    float mx = max(col.r, max(col.g, col.b)), mn = min(col.r, min(col.g, col.b));
+    col += col * (mx - mn) * .3;
+    // Press flare: a soft four-point star where the pill is touched.
+    vec2 q = p - uPtr.xy;
+    float star = exp(-dot(q, q) / 260.) + .55 * exp(-abs(q.x) * .32 - abs(q.y) * .05) + .55 * exp(-abs(q.y) * .32 - abs(q.x) * .05);
+    col += vec3(1., .96, .9) * star * uPtr.z * .9;
+    col += g * .14;                                   // film grain
+    col = clamp(col, 0., 1.);
+  }
+
+  // Corona: the pill's own colors glow past its edge (emission only, never a
+  // dark shadow). Weighted by how bright and saturated the edge color is.
+  vec3 edge = dye(clamp(uv - nUv * max(d, 0.), 0., 1.), 3.);
+  float emx = max(edge.r, max(edge.g, edge.b)), emn = min(edge.r, min(edge.g, edge.b));
+  float em = (emx - emn) * (.6 + .4 * emx);
+  float glow = uGlow * em * exp(-max(d, 0.) / 16.) * (1. - alpha) * (.8 + g * .7);
+  // On a dark page the glow adds light; on a light page it tints.
+  vec4 halo = vec4(edge * glow, glow * mix(1., .45, uDarkBg));
+  gl_FragColor = vec4(col * alpha, alpha) + halo;
 }`;
 
   function sdRR(x, y, hw, hh, r) {
@@ -196,7 +227,7 @@ void main(){
     gl.enable(gl.SCISSOR_TEST);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
     const U = {};
-    ["uRes", "uDpr", "uC", "uHalf", "uRad", "uAng", "uTexel", "uDye", "uAura"].forEach((n) => (U[n] = gl.getUniformLocation(prog, n)));
+    ["uRes", "uDpr", "uC", "uHalf", "uRad", "uAng", "uTexel", "uDye", "uGlow", "uDarkBg", "uPtr"].forEach((n) => (U[n] = gl.getUniformLocation(prog, n)));
     gl.uniform1i(U.uDye, 0);
 
     let dark = false;
@@ -215,15 +246,21 @@ void main(){
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, nx, ny, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
       // Blob layout: a few soft blobs at random spots, stretched along the pill.
-      const blobs = RECIPES[i % RECIPES.length].map(([name, amt]) => ({
-        col: C[name], amt,
-        x: 0.1 + Math.random() * 0.8, y: 0.15 + Math.random() * 0.7,
-        sx: 0.26 + Math.random() * 0.22, sy: 0.5 + Math.random() * 0.4,
-      }));
+      // Blob layout. Pills: color areas spread along the length so they stay
+      // distinct instead of averaging to grey. Circles: an eclipse, a dark core
+      // with color pooled toward one rim.
+      const solid = el.classList.contains("solid");
+      const recipe = RECIPES[i % RECIPES.length];
+      const rim = Math.random() * Math.PI * 2;
+      const blobs = recipe.map(([name, amt], n) => solid
+        ? { col: C[name], amt, x: 0.5 + Math.cos(rim + n * 1.3) * 0.42, y: 0.5 + Math.sin(rim + n * 1.3) * 0.42, sx: 0.26, sy: 0.26 }
+        : { col: C[name], amt,
+            x: (n + 0.5) / recipe.length + (Math.random() - 0.5) * 0.18, y: 0.2 + Math.random() * 0.6,
+            sx: 0.16 + Math.random() * 0.1, sy: 0.4 + Math.random() * 0.3 });
       return {
         body, el, hw: w / 2, hh: h / 2, rad, nx, ny, cell, fl, tex, blobs,
         solid: el.classList.contains("solid"), buf: new Uint8Array(nx * ny * 4),
-        pv: { x: 0, y: 0, a: 0 }, last: null,
+        pv: { x: 0, y: 0, a: 0 }, last: null, press: 0, lx: 0, ly: 0,
       };
     });
 
@@ -231,15 +268,23 @@ void main(){
     const compose = (pl, reset) => {
       const { fl, nx, ny, blobs } = pl;
       const ink = pl.solid;                    // circles are dark with a white icon, in both themes
-      const tint = blobs[0].col;
-      const base = ink ? NIGHT : PAPER.map((v, n) => v + (tint[n] * .9 + .1 - v) * .3);
+      const base = ink ? NIGHT : PAPER;
       for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
         const k = j * nx + i, x = i / (nx - 1), y = j / (ny - 1);
+        // Light pills: start from the nearest color area so there's no blank paper.
         let c = base.slice();
+        if (!ink) {
+          let ws = 0; const acc = [0, 0, 0];
+          blobs.forEach((bl) => {
+            const w = Math.exp(-(((x - bl.x) / 0.2) ** 2));
+            ws += w; bl.col.forEach((v, n) => (acc[n] += (v * .9 + .1) * w));
+          });
+          c = acc.map((v) => v / (ws + 1e-6));
+        }
         blobs.forEach((bl) => {
           const w = bl.amt * Math.exp(-(((x - bl.x) / bl.sx) ** 2 + ((y - bl.y) / bl.sy) ** 2) / 2);
           let col = bl.col;
-          if (!ink) col = col.map((v) => v * 0.9 + 0.1);     // lifted a little so black text stays readable
+          if (!ink) col = col.map((v) => v * 0.94 + 0.06);   // lifted slightly so black text stays readable
           c = c.map((v, n) => v + (col[n] - v) * w);
         });
         fl.tr[k] = c[0]; fl.tg[k] = c[1]; fl.tb[k] = c[2];
@@ -331,6 +376,12 @@ void main(){
         const [lax, lay] = toLocalVec(pl, ax, ay);
         const g = reduced.matches ? 0 : 0.9 / pl.cell;
         // Cursor drags the color along with it.
+        {
+          const [, , lx, ly] = toGrid(pl, ptr.x, ptr.y);
+          const touched = (ptr.down && ptr.in && sdRR(lx, ly, pl.hw, pl.hh, pl.rad) < 0) || drag.body === b;
+          if (touched) { pl.lx = lx; pl.ly = ly; }
+          pl.press += ((touched ? 1 : 0) - pl.press) * (touched ? 0.25 : 0.08);
+        }
         if (ptr.in && !reduced.matches) {
           const [gx, gy, lx, ly] = toGrid(pl, ptr.x, ptr.y);
           if (sdRR(lx, ly, pl.hw, pl.hh, pl.rad) < 4 && (mdx || mdy)) {
@@ -361,10 +412,11 @@ void main(){
       gl.enable(gl.SCISSOR_TEST);
       gl.uniform2f(U.uRes, cw, ch);
       gl.uniform1f(U.uDpr, dpr);
-      gl.uniform1f(U.uAura, dark ? 0.32 : 0.42);
+      gl.uniform1f(U.uGlow, dark ? 0.75 : 0.5);
+      gl.uniform1f(U.uDarkBg, dark ? 1 : 0);
       gl.activeTexture(gl.TEXTURE0);
       pills.forEach((pl) => {
-        const b = pl.body, bd = b.bounds, m = 40;
+        const b = pl.body, bd = b.bounds, m = 90;
         const x0 = Math.max(0, Math.floor((bd.min.x - m) * dpr));
         const y0 = Math.max(0, Math.floor((ch - bd.max.y - m) * dpr));
         const x1 = Math.min(canvas.width, Math.ceil((bd.max.x + m) * dpr));
@@ -377,6 +429,7 @@ void main(){
         gl.uniform1f(U.uRad, pl.rad);
         gl.uniform1f(U.uAng, b.angle);
         gl.uniform2f(U.uTexel, 1 / pl.nx, 1 / pl.ny);
+        gl.uniform3f(U.uPtr, pl.lx, pl.ly, pl.press);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
       });
     };
