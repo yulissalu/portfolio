@@ -326,9 +326,9 @@ function startPhysics(stage, { sleeping }) {
     });
   };
 
-  // Liquid-metal surface (js/liquid-pills.js); falls back to the CSS material.
-  const liquid = window.createLiquidPills
-    ? window.createLiquidPills(stage, { bodies, els, sizes, engine, drag, Events, reduced: reducedMotion })
+  // Grainy-gradient fluid surface (js/flow-pills.js); falls back to the CSS material.
+  const liquid = window.createFlowPills
+    ? window.createFlowPills(stage, { bodies, els, sizes, engine, drag, Events, reduced: reducedMotion })
     : null;
 
   const render = (now = performance.now()) => {

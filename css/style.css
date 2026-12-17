@@ -234,38 +234,28 @@ html.lenis, html.lenis body { height: auto; }
 .pill.solid { background: var(--text); box-shadow: none; }
 .pill.solid svg { display: block; fill: var(--bg); }
 
-/* ---------- Pill material: grainy chrome ----------
+/* ---------- Pill material: grainy gradient (no-WebGL fallback) ----------
    Two layers sit under each pill's text:
    ::before  the metal gradient. Sized to the pill's diagonal and centered, so
              it still covers the pill while it is counter-rotated. JS sets
              --m (counter-rotation + stretch along velocity) and --gx/--gy
              (the highlight, which follows the cursor).
    ::after   static film grain, blended over the metal.
-   The outline-pill and solid-pill palettes swap in dark mode. */
+   The same palettes are used in light and dark mode. */
 :root {
-  --chrome-hi: #ffffff;
-  --chrome-a: #eef0f0;
-  --chrome-b: #a7b1b2;
-  --chrome-c: #f6f7f7;
-  --chrome-d: #6f7c7e;
+  --chrome-hi: #f4a3c0;
+  --chrome-a: #8ec5ff;
+  --chrome-b: #b9dcff;
+  --chrome-c: #d4f54c;
+  --chrome-d: #f4a3c0;
   --chrome-ink: #000;
-  --ink-hi: #b9cbc8;
-  --ink-a: #050b0c;
-  --ink-b: #23393b;
-  --ink-c: #0b1517;
-  --ink-d: #42605f;
+  --ink-hi: #d4f54c;
+  --ink-a: #101415;
+  --ink-b: #0f3a4a;
+  --ink-c: #2e9aa6;
+  --ink-d: #0066cc;
   --ink-fg: #fafafa;
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.95' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 3 -.9'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --chrome-hi: #b9cbc8; --chrome-a: #050b0c; --chrome-b: #23393b; --chrome-c: #0b1517; --chrome-d: #42605f; --chrome-ink: #e3e3e1;
-    --ink-hi: #ffffff; --ink-a: #eef0f0; --ink-b: #a7b1b2; --ink-c: #f6f7f7; --ink-d: #6f7c7e; --ink-fg: #0f0f0f;
-  }
-}
-:root[data-theme="dark"] {
-  --chrome-hi: #b9cbc8; --chrome-a: #050b0c; --chrome-b: #23393b; --chrome-c: #0b1517; --chrome-d: #42605f; --chrome-ink: #e3e3e1;
-  --ink-hi: #ffffff; --ink-a: #eef0f0; --ink-b: #a7b1b2; --ink-c: #f6f7f7; --ink-d: #6f7c7e; --ink-fg: #0f0f0f;
 }
 
 .pill {
@@ -313,9 +303,9 @@ html.lenis, html.lenis body { height: auto; }
 }
 .pill > * { position: relative; }
 
-/* Liquid-metal pills: a WebGL canvas (js/liquid-pills.js) draws the metal
-   behind the pill text, so the CSS material is switched off. */
-.liquid-canvas {
+/* Gradient pills: a WebGL canvas (js/flow-pills.js) draws each pill's fluid
+   color field behind the pill text, so the CSS material is switched off. */
+.gl-pills-canvas {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -323,9 +313,9 @@ html.lenis, html.lenis body { height: auto; }
   pointer-events: none;
 }
 .physics > .body { z-index: 1; }
-.liquid .pill { background: transparent; box-shadow: none; }
-.liquid .pill::before,
-.liquid .pill::after { display: none; }
+.gl-pills .pill { background: transparent; box-shadow: none; }
+.gl-pills .pill::before,
+.gl-pills .pill::after { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .pill::before { filter: none; }
 }
