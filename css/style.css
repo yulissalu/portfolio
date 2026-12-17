@@ -522,11 +522,11 @@ html.lenis, html.lenis body { height: auto; }
   .home-nav .nav-desc { grid-column: span 5; align-items: flex-start; gap: 0; }
   .home-nav .nav-desc .icon-wrap { display: none; }
   .home-nav .nav-desc h3 { flex: 1; white-space: normal; }
-  .physics-small { height: 170px; }   /* +17px moved up from above the intro */
+  .physics-small { height: 183px; }   /* +30px moved up from above the intro */
   .hero-text { padding: 5px 16px 16px; }
   .hero-images { padding: 0 16px; }
   .clock-frame { aspect-ratio: auto; height: 110px; }
-  .home-about { gap: 30px; padding: 13px 16px 30px; }
+  .home-about { gap: 30px; padding: 0 16px 30px; }   /* the hero's 16px bottom padding is the gap above the intro */
   .home-about .about-heading { display: none; }
   .home-about .about-text { grid-column: 1 / -1; }
   .works { gap: 57px; }
