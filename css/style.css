@@ -977,3 +977,25 @@ html.lenis, html.lenis body { height: auto; }
 @media (prefers-reduced-motion: reduce) {
   .archive-image .zoom { transform: none !important; }
 }
+
+/* CVS What's Trending */
+.cs-photos { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 15px; }
+.cs-photos img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 12px; }
+.cs-concepts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 15px; }
+.cs-concepts .cs-card { min-height: 130px; justify-content: flex-start; }
+.cs-concepts .cs-card .cs-tag { margin-top: auto; }
+.cs-concepts .is-out { color: var(--muted); }
+.cs-loop video { object-fit: cover; }
+.cs-screens img { object-fit: cover; }
+.page-cvs .cs-tag--lime, .page-cvs .cs-lane li.is-key > b, .page-cvs .cs-cbar--after { background: #CC0000; color: #fff; }
+.page-cvs .cs-to::before { background: #CC0000; box-shadow: none; }
+.page-cvs .cs-concepts .is-pick { box-shadow: inset 0 0 0 1.5px #CC0000; }
+.page-cvs .cs-cbar { width: calc(min(var(--r), 7) / 7 * 100%); }
+.page-cvs .cs-cline { left: 64.3%; }
+@media (max-width: 1199px) {
+  .cs-concepts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cs-photos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 809px) {
+  .cs-concepts, .cs-photos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
