@@ -326,7 +326,7 @@ html.lenis, html.lenis body { height: auto; }
 }
 
 /* desktop pill set */
-/* Pills are 1.35× (desktop) and 0.99× (phone) their Framer size, so they fill the same share of the hero on both; text-to-pill ratio unchanged. */
+/* Pills are 1.35× (desktop) and 1.04× (phone) their Framer size, so they fill the same share of the hero on both; text-to-pill ratio unchanged. */
 .physics-big .pill-bha   { padding: 27px 40px; gap: 20px; font-size: 42px; border-radius: 22px; }
 .physics-big .pill-bha .dot { width: 30px; }
 .physics-big .pill-star  { padding: 34px; border-radius: 115px; }
@@ -337,15 +337,15 @@ html.lenis, html.lenis body { height: auto; }
 .physics-big .pill-hci   { padding: 27px 40px; font-size: 42px; border-radius: 26px; }
 
 /* tablet/phone pill set */
-.physics-small .pill-hci   { padding: 7px 15px; font-size: 16px; border-radius: 9px; }
-.physics-small .pill-arrow { padding: 10px 12px; border-radius: 50px; }
-.physics-small .pill-arrow svg { width: 11px; height: 13px; }
-.physics-small .pill-star  { padding: 9px 10px; border-radius: 84px; }
-.physics-small .pill-star svg { width: 15px; height: 15px; }
-.physics-small .pill-visual { padding: 8px 18px 8px 21px; font-size: 17px; border-radius: 11px; }
-.physics-small .pill-ux    { padding: 8px 15px; font-size: 17px; border-radius: 11px; }
-.physics-small .pill-bha   { padding: 7px 12px; gap: 15px; font-size: 14px; border-radius: 10px; }
-.physics-small .pill-bha .dot { width: 14px; }
+.physics-small .pill-hci   { padding: 7px 16px; font-size: 17px; border-radius: 9px; }
+.physics-small .pill-arrow { padding: 11px 13px; border-radius: 53px; }
+.physics-small .pill-arrow svg { width: 12px; height: 14px; }
+.physics-small .pill-star  { padding: 9px 11px; border-radius: 88px; }
+.physics-small .pill-star svg { width: 16px; height: 16px; }
+.physics-small .pill-visual { padding: 8px 19px 8px 22px; font-size: 18px; border-radius: 12px; }
+.physics-small .pill-ux    { padding: 8px 16px; font-size: 18px; border-radius: 12px; }
+.physics-small .pill-bha   { padding: 7px 13px; gap: 16px; font-size: 15px; border-radius: 11px; }
+.physics-small .pill-bha .dot { width: 15px; }
 
 /* Giant name: SVG text that always fills the width */
 .hero-text { padding: 5px 64px 30px; }
@@ -522,11 +522,11 @@ html.lenis, html.lenis body { height: auto; }
   .home-nav .nav-desc { grid-column: span 5; align-items: flex-start; gap: 0; }
   .home-nav .nav-desc .icon-wrap { display: none; }
   .home-nav .nav-desc h3 { flex: 1; white-space: normal; }
-  .physics-small { height: 153px; }
+  .physics-small { height: 170px; }   /* +17px moved up from above the intro */
   .hero-text { padding: 5px 16px 16px; }
   .hero-images { padding: 0 16px; }
   .clock-frame { aspect-ratio: auto; height: 110px; }
-  .home-about { gap: 30px; padding: 30px 16px; }
+  .home-about { gap: 30px; padding: 13px 16px 30px; }
   .home-about .about-heading { display: none; }
   .home-about .about-text { grid-column: 1 / -1; }
   .works { gap: 57px; }
