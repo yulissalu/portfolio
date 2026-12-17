@@ -37,9 +37,16 @@
     [P("#1A1A8C"), P("#3D6BFF"), P("#F24BD0"), P("#FF8A1F")],
     [P("#4A0A18"), P("#FF3B2E"), P("#F24BD0"), P("#7A3CFF")],
   ];
-  const buildLut = (base, path) => {
-    // A short hop from the base straight into saturated color (no pastel band).
-    const stops = [[0, base], ...path.map((c, n) => [0.12 + (0.88 * n) / Math.max(1, path.length - 1), c])];
+  // Pull a color toward its own grey by (1 - f): f = 1 keeps it vivid, lower
+  // values give a dustier version of the same hue.
+  const saturate = (c, f) => {
+    const l = c[0] * 0.299 + c[1] * 0.587 + c[2] * 0.114;
+    return c.map((v) => l + (v - l) * f);
+  };
+  const buildLut = (base, path, sats) => {
+    // A short hop from the base straight into color (no pastel band). Each
+    // stop has its own saturation (one stays fully vivid as the accent).
+    const stops = [[0, base], ...path.map((c, n) => [0.12 + (0.88 * n) / Math.max(1, path.length - 1), saturate(c, sats[n])])];
     const lut = new Uint8Array(256 * 3);
     for (let n = 0; n < 256; n++) {
       const t = n / 255;
@@ -348,6 +355,14 @@ void main(){
         rim: 0.32 + Math.random() * 0.14,
         rimW: Math.max(3, h * 0.07),
         path: i,
+        // Saturation: an overall level per pill (vivid to dusty), varied per
+        // color, with one color kept fully vivid as the accent.
+        sats: (() => {
+          const level = 0.5 + Math.random() * 0.5;
+          const out = Array.from({ length: 4 }, () => Math.min(1, level * (0.7 + Math.random() * 0.45)));
+          out[Math.floor(Math.random() * 4)] = 1;
+          return out;
+        })(),
       };
       const pl = {
         body, el, hw: w / 2, hh: h / 2, rad, nx, ny, cell, fl: new Fluid(nx, ny), solid,
@@ -372,7 +387,7 @@ void main(){
       const onInk = pl.solid !== dark;                 // black base (light icon)
       const paths = onInk ? ON_INK : ON_PAPER;
       pl.onInk = onInk;
-      pl.lut = buildLut(onInk ? INK_BASE : PAPER_BASE, paths[look.path % paths.length]);
+      pl.lut = buildLut(onInk ? INK_BASE : PAPER_BASE, paths[look.path % paths.length], look.sats);
       const ca = Math.cos(look.ang), sa = Math.sin(look.ang);
       const ext = Math.abs(pl.hw * ca) + Math.abs(pl.hh * sa);   // half-extent along the gradient
       for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
