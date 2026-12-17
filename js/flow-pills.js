@@ -222,13 +222,13 @@ void main(){
   };
   Fluid.prototype.step = function (body, relax) {
     const { nx, ny, u, v, u0, v0, p, div, curl } = this;
-    // Ease: each push is fed in over ~10 frames, tapering off, instead of
+    // Ease: each push is fed in over ~20 frames, tapering off, instead of
     // landing all at once (like the site's smooth scroll and cursor).
     {
       const { pu, pv } = this, n = nx * ny;
       for (let k = 0; k < n; k++) {
-        u[k] += pu[k] * 0.2; v[k] += pv[k] * 0.2;
-        pu[k] *= 0.8; pv[k] *= 0.8;
+        u[k] += pu[k] * 0.12; v[k] += pv[k] * 0.12;
+        pu[k] *= 0.88; pv[k] *= 0.88;
       }
     }
     // Uniform body force (inertia) and rotational force.
@@ -261,15 +261,15 @@ void main(){
     u0.set(u); v0.set(v);
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
       const k = j * nx + i, x = i - u0[k], y = j - v0[k];
-      u[k] = this.sample(u0, x, y) * 0.965; v[k] = this.sample(v0, x, y) * 0.965;   // friction
+      u[k] = this.sample(u0, x, y) * 0.972; v[k] = this.sample(v0, x, y) * 0.972;   // friction (honey: slow but long glide)
     }
     // Viscosity: blend each cell's velocity with its neighbours so the
     // flow glides instead of jittering.
     u0.set(u); v0.set(v);
     for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {
       const k = j * nx + i;
-      u[k] = (u0[k] + 0.35 * (u0[k - 1] + u0[k + 1] + u0[k - nx] + u0[k + nx])) / 2.4;
-      v[k] = (v0[k] + 0.35 * (v0[k - 1] + v0[k + 1] + v0[k - nx] + v0[k + nx])) / 2.4;
+      u[k] = (u0[k] + 0.5 * (u0[k - 1] + u0[k + 1] + u0[k - nx] + u0[k + nx])) / 3;
+      v[k] = (v0[k] + 0.5 * (v0[k - 1] + v0[k + 1] + v0[k - nx] + v0[k + nx])) / 3;
     }
     walls();
     // Project: make the flow incompressible.
@@ -483,7 +483,7 @@ void main(){
       if (stage.clientWidth !== cw || stage.clientHeight !== ch) resize();
       // The fluid follows an eased copy of the cursor (like the cursor ring).
       if (ptr.sx === undefined) { ptr.sx = ptr.px = ptr.x; ptr.sy = ptr.py = ptr.y; }
-      ptr.sx += (ptr.x - ptr.sx) * 0.18; ptr.sy += (ptr.y - ptr.sy) * 0.18;
+      ptr.sx += (ptr.x - ptr.sx) * 0.12; ptr.sy += (ptr.y - ptr.sy) * 0.12;
       const mdx = ptr.sx - ptr.px, mdy = ptr.sy - ptr.py;
       ptr.px = ptr.sx; ptr.py = ptr.sy;
 
@@ -496,7 +496,7 @@ void main(){
         const [rax, ray] = toLocalVec(pl, ax, ay);
         // Ease the pill's acceleration too, so throws slosh smoothly.
         pl.sa = pl.sa || { x: 0, y: 0 };
-        pl.sa.x += (rax - pl.sa.x) * 0.25; pl.sa.y += (ray - pl.sa.y) * 0.25;
+        pl.sa.x += (rax - pl.sa.x) * 0.15; pl.sa.y += (ray - pl.sa.y) * 0.15;
         const lax = pl.sa.x, lay = pl.sa.y;
         if (drag.body) userUntil = performance.now() + 3500;
         const g = reduced.matches || !userActive() ? 0 : 0.9 / pl.cell;
@@ -505,12 +505,12 @@ void main(){
           const [gx, gy, lx, ly] = toGrid(pl, ptr.sx, ptr.sy);
           if (sdRR(lx, ly, pl.hw, pl.hh, pl.rad) < 4 && (mdx || mdy)) {
             const [fx, fy] = toLocalVec(pl, mdx, mdy);
-            const k = 1.25 / pl.cell;
+            const k = 1.0 / pl.cell;
             fl.splat(gx, gy, fx * k, fy * k, Math.max(1.6, pl.ny * 0.22));
           }
           if (ptr.down && drag.body === b) fl.radial(gx, gy, 0.12, Math.max(2, pl.ny * 0.3));
         }
-        fl.step({ ax: -lax * g, ay: -lay * g, alpha: reduced.matches || !userActive() ? 0 : alpha * 0.6 }, 0.004);
+        fl.step({ ax: -lax * g, ay: -lay * g, alpha: reduced.matches || !userActive() ? 0 : alpha * 0.6 }, 0.003);
 
         // Upload color and velocity.
         const { buf, vbuf } = pl;
