@@ -522,7 +522,7 @@ html.lenis, html.lenis body { height: auto; }
   .home-nav .nav-desc { grid-column: span 5; align-items: flex-start; gap: 0; }
   .home-nav .nav-desc .icon-wrap { display: none; }
   .home-nav .nav-desc h3 { flex: 1; white-space: normal; }
-  .physics-small { height: 183px; }   /* +30px moved up from above the intro */
+  .physics-small { height: 148px; }   /* ~30px from the header text to the highest pill */
   .hero-text { padding: 5px 16px 16px; }
   .hero-images { padding: 0 16px; }
   .clock-frame { aspect-ratio: auto; height: 110px; }
