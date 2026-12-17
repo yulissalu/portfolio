@@ -191,6 +191,7 @@ void main(){
     const f = () => new Float32Array(N);
     this.nx = nx; this.ny = ny;
     this.u = f(); this.v = f(); this.u0 = f(); this.v0 = f();
+    this.pu = f(); this.pv = f();   // pending forces, fed in over several frames (ease-out)
     this.p = f(); this.div = f(); this.curl = f();
     this.r = f(); this.g = f(); this.b = f(); this.r0 = f(); this.g0 = f(); this.b0 = f();
     this.tr = f(); this.tg = f(); this.tb = f();   // target composition
@@ -207,7 +208,7 @@ void main(){
     const y0 = Math.max(0, Math.floor(y - radius * 2.5)), y1 = Math.min(ny - 1, Math.ceil(y + radius * 2.5));
     for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) {
       const w = Math.exp(-((i - x) ** 2 + (j - y) ** 2) / (2 * r2));
-      u[j * nx + i] += fx * w; v[j * nx + i] += fy * w;
+      this.pu[j * nx + i] += fx * w; this.pv[j * nx + i] += fy * w;
     }
   };
   Fluid.prototype.radial = function (x, y, strength, radius) {
@@ -216,11 +217,20 @@ void main(){
       const dx = i - x, dy = j - y, d2 = dx * dx + dy * dy;
       if (d2 > r2 * 9) continue;
       const w = Math.exp(-d2 / (2 * r2)) * strength / (Math.sqrt(d2) + 1);
-      u[j * nx + i] += dx * w; v[j * nx + i] += dy * w;
+      this.pu[j * nx + i] += dx * w; this.pv[j * nx + i] += dy * w;
     }
   };
   Fluid.prototype.step = function (body, relax) {
     const { nx, ny, u, v, u0, v0, p, div, curl } = this;
+    // Ease: each push is fed in over ~10 frames, tapering off, instead of
+    // landing all at once (like the site's smooth scroll and cursor).
+    {
+      const { pu, pv } = this, n = nx * ny;
+      for (let k = 0; k < n; k++) {
+        u[k] += pu[k] * 0.2; v[k] += pv[k] * 0.2;
+        pu[k] *= 0.8; pv[k] *= 0.8;
+      }
+    }
     // Uniform body force (inertia) and rotational force.
     const { ax, ay, alpha } = body;
     const cx = (nx - 1) / 2, cy = (ny - 1) / 2;
@@ -251,7 +261,15 @@ void main(){
     u0.set(u); v0.set(v);
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
       const k = j * nx + i, x = i - u0[k], y = j - v0[k];
-      u[k] = this.sample(u0, x, y) * 0.985; v[k] = this.sample(v0, x, y) * 0.985;
+      u[k] = this.sample(u0, x, y) * 0.965; v[k] = this.sample(v0, x, y) * 0.965;   // friction
+    }
+    // Viscosity: blend each cell's velocity with its neighbours so the
+    // flow glides instead of jittering.
+    u0.set(u); v0.set(v);
+    for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {
+      const k = j * nx + i;
+      u[k] = (u0[k] + 0.35 * (u0[k - 1] + u0[k + 1] + u0[k - nx] + u0[k + nx])) / 2.4;
+      v[k] = (v0[k] + 0.35 * (v0[k - 1] + v0[k + 1] + v0[k - nx] + v0[k + nx])) / 2.4;
     }
     walls();
     // Project: make the flow incompressible.
@@ -439,7 +457,7 @@ void main(){
       const r = stage.getBoundingClientRect();
       ptr.x = e.clientX - r.left; ptr.y = e.clientY - r.top;
     };
-    stage.addEventListener("pointerenter", (e) => { setPtr(e); ptr.px = ptr.x; ptr.py = ptr.y; ptr.in = true; });
+    stage.addEventListener("pointerenter", (e) => { setPtr(e); ptr.sx = ptr.px = ptr.x; ptr.sy = ptr.py = ptr.y; ptr.in = true; });
     stage.addEventListener("pointerleave", () => { ptr.in = false; ptr.down = false; });
     stage.addEventListener("pointermove", setPtr);
     stage.addEventListener("pointerdown", (e) => {
@@ -463,8 +481,11 @@ void main(){
     const clamp8 = (v) => (v < 0 ? 0 : v > 255 ? 255 : v);
     const frame = () => {
       if (stage.clientWidth !== cw || stage.clientHeight !== ch) resize();
-      const mdx = ptr.x - ptr.px, mdy = ptr.y - ptr.py;
-      ptr.px = ptr.x; ptr.py = ptr.y;
+      // The fluid follows an eased copy of the cursor (like the cursor ring).
+      if (ptr.sx === undefined) { ptr.sx = ptr.px = ptr.x; ptr.sy = ptr.py = ptr.y; }
+      ptr.sx += (ptr.x - ptr.sx) * 0.18; ptr.sy += (ptr.y - ptr.sy) * 0.18;
+      const mdx = ptr.sx - ptr.px, mdy = ptr.sy - ptr.py;
+      ptr.px = ptr.sx; ptr.py = ptr.sy;
 
       pills.forEach((pl) => {
         const b = pl.body, fl = pl.fl, { nx, ny } = pl;
@@ -472,15 +493,19 @@ void main(){
         const ax = b.velocity.x - pl.pv.x, ay = b.velocity.y - pl.pv.y;
         const alpha = b.angularVelocity - pl.pv.a;
         pl.pv.x = b.velocity.x; pl.pv.y = b.velocity.y; pl.pv.a = b.angularVelocity;
-        const [lax, lay] = toLocalVec(pl, ax, ay);
+        const [rax, ray] = toLocalVec(pl, ax, ay);
+        // Ease the pill's acceleration too, so throws slosh smoothly.
+        pl.sa = pl.sa || { x: 0, y: 0 };
+        pl.sa.x += (rax - pl.sa.x) * 0.25; pl.sa.y += (ray - pl.sa.y) * 0.25;
+        const lax = pl.sa.x, lay = pl.sa.y;
         if (drag.body) userUntil = performance.now() + 3500;
         const g = reduced.matches || !userActive() ? 0 : 0.9 / pl.cell;
         // Cursor drags the color along with it; holding a pill keeps pushing.
         if (ptr.in && !reduced.matches) {
-          const [gx, gy, lx, ly] = toGrid(pl, ptr.x, ptr.y);
+          const [gx, gy, lx, ly] = toGrid(pl, ptr.sx, ptr.sy);
           if (sdRR(lx, ly, pl.hw, pl.hh, pl.rad) < 4 && (mdx || mdy)) {
             const [fx, fy] = toLocalVec(pl, mdx, mdy);
-            const k = 0.9 / pl.cell;
+            const k = 1.25 / pl.cell;
             fl.splat(gx, gy, fx * k, fy * k, Math.max(1.6, pl.ny * 0.22));
           }
           if (ptr.down && drag.body === b) fl.radial(gx, gy, 0.12, Math.max(2, pl.ny * 0.3));
