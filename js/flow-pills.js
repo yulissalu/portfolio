@@ -15,24 +15,25 @@
 // is made transparent once the mask is ready.
 (function () {
   const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
-  // Neighboring hues only (no complements mixed in one pill), with contrast
-  // coming from value: deep violet and plum up to butter and blush.
-  const C = {
-    violet: hex("#6A4CFF"), peri: hex("#8FA0FF"), lilac: hex("#C9AEFF"), magenta: hex("#F23D9E"),
-    coral: hex("#FF4A5C"), orange: hex("#FF8C3A"), butter: hex("#FFD27A"), blush: hex("#FFB3CC"),
-    deepViolet: hex("#2E1F9E"), plum: hex("#7E1656"),
-  };
-  // Per pill in page order (cycled). Desktop: BHA, star, UX/UI, Visual Artist, arrow, HCI.
-  // Pills: color bands along the length. Circles: a deep jewel base with color
-  // pooled toward one rim.
-  const RECIPES = [
-    { bands: ["deepViolet", "peri", "lilac", "blush"] },
-    { base: "deepViolet", rim: ["magenta", "coral"] },
-    { bands: ["deepViolet", "violet", "magenta", "coral"] },
-    { bands: ["plum", "coral", "orange", "butter"] },
-    { base: "plum", rim: ["orange", "butter"] },
-    { bands: ["plum", "magenta", "blush", "orange"] },
+  // One shared color ramp, taken from the orb reference: deep navy, royal
+  // blue, sky, lavender, pink, peach, orange. Like a gradient-shape
+  // collection, every pill shows its own window of the same ramp at its own
+  // angle, with a gentle curve in the bands, so the set reads as one system.
+  const RAMP = [
+    [0.0, hex("#0A0F2E")], [0.16, hex("#1838B0")], [0.31, hex("#2F86E0")], [0.45, hex("#72C6EE")],
+    [0.59, hex("#C9C2F2")], [0.73, hex("#F4B4D8")], [0.86, hex("#FF8B57")], [1.0, hex("#FF5A1E")],
   ];
+  const ramp = (t) => {
+    t = Math.max(0, Math.min(1, t));
+    for (let n = 1; n < RAMP.length; n++) {
+      if (t <= RAMP[n][0]) {
+        const [t0, a] = RAMP[n - 1], [t1, b] = RAMP[n];
+        let f = (t - t0) / (t1 - t0); f = f * f * (3 - 2 * f);
+        return a.map((v, i) => v + (b[i] - v) * f);
+      }
+    }
+    return RAMP[RAMP.length - 1][1].slice();
+  };
 
   const VERT = `attribute vec2 a; void main(){ gl_Position = vec4(a, 0., 1.); }`;
   const FRAG = `
@@ -89,7 +90,7 @@ void main(){
     vec3 hue = col / mx;
     vec3 deep = hue * hue * .24;                 // deep tone of the hue
     vec3 tint = mix(hue, vec3(1.), .55);         // light tint of the hue
-    vec3 ink = uTone > .5 ? tint : mix(tint, deep, smoothstep(.36, .44, wl));
+    vec3 ink = mix(tint, deep, smoothstep(.36, .44, wl));
     col = mix(col, ink, m);
 
     col += g * .13;                       // film grain
@@ -315,15 +316,16 @@ void main(){
       const cell = Math.max(3, Math.min(6, h / 14));
       const nx = Math.max(10, Math.round(w / cell)), ny = Math.max(8, Math.round(h / cell));
       const solid = el.classList.contains("solid");
-      const recipe = RECIPES[i % RECIPES.length];
-      const rimA = Math.random() * Math.PI * 2;
-      const bands = recipe.bands || [];
-      const blobs = solid
-        ? (recipe.rim || []).map((name, n) => ({ col: C[name], x: 0.5 + Math.cos(rimA + n * 1.4) * 0.5, y: 0.5 + Math.sin(rimA + n * 1.4) * 0.5 }))
-        : bands.map((name, n) => ({ col: C[name], x: (n + 0.5) / bands.length + (Math.random() - 0.5) * 0.16, y: 0.25 + Math.random() * 0.5 }));
+      // This pill's window onto the ramp: direction, span and curve.
+      const look = {
+        ang: Math.random() * Math.PI * 2,
+        span: 0.45 + Math.random() * 0.35,           // ramp covered per 100px
+        mid: 0.18 + Math.random() * 0.64,             // ramp position at the center
+        bend: (Math.random() - 0.5) * 0.5,            // curvature of the bands
+      };
       const pl = {
         body, el, hw: w / 2, hh: h / 2, rad, nx, ny, cell, fl: new Fluid(nx, ny), solid,
-        base: C[recipe.base || "violet"], blobs,
+        look,
         tex: makeTex(nx, ny), vtex: makeTex(nx, ny), mtex: null,
         buf: new Uint8Array(nx * ny * 4), vbuf: new Uint8Array(nx * ny * 4),
         pv: { x: 0, y: 0, a: 0 }, seed: Math.random() * 6.28,
@@ -340,25 +342,13 @@ void main(){
 
     // Paint each pill's target composition.
     const compose = (pl) => {
-      const { fl, nx, ny, blobs, solid, base } = pl;
+      const { fl, nx, ny, cell, look } = pl;
+      const ca = Math.cos(look.ang), sa = Math.sin(look.ang);
       for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
-        const k = j * nx + i, x = i / (nx - 1), y = j / (ny - 1);
-        let c;
-        if (solid) {
-          c = base.slice();
-          blobs.forEach((bl) => {
-            const w = Math.exp(-(((x - bl.x) / 0.22) ** 2 + ((y - bl.y) / 0.22) ** 2) / 2);
-            c = c.map((v, n) => v + (bl.col[n] - v) * w);
-          });
-        } else {
-          // Smooth bands along the length, with a gentle diagonal lean.
-          let ws = 0; c = [0, 0, 0];
-          blobs.forEach((bl) => {
-            const w = Math.exp(-(((x + (y - bl.y) * 0.18 - bl.x) / 0.15) ** 2));
-            ws += w; bl.col.forEach((v, n) => (c[n] += v * w));
-          });
-          c = c.map((v) => v / (ws + 1e-6));
-        }
+        const k = j * nx + i;
+        const X = ((i + 0.5) * cell - pl.hw) / 100, Y = ((j + 0.5) * cell - pl.hh) / 100;
+        const along = X * ca + Y * sa, across = -X * sa + Y * ca;
+        const c = ramp(look.mid + along * look.span + look.bend * across * across * 2);
         fl.tr[k] = c[0]; fl.tg[k] = c[1]; fl.tb[k] = c[2];
       }
       fl.r.set(fl.tr); fl.g.set(fl.tg); fl.b.set(fl.tb);
@@ -489,7 +479,7 @@ void main(){
       gl.enable(gl.SCISSOR_TEST);
       gl.uniform2f(U.uRes, cw, ch);
       gl.uniform1f(U.uDpr, dpr);
-      gl.uniform1f(U.uGlow, dark ? 0.75 : 0.5);
+      gl.uniform1f(U.uGlow, dark ? 0.75 : 0);   // no glow on a light page: it reads as a shadow
       gl.uniform1f(U.uDarkBg, dark ? 1 : 0);
       pills.forEach((pl) => {
         const b = pl.body, bd = b.bounds, m = 90;
