@@ -999,3 +999,4 @@ html.lenis, html.lenis body { height: auto; }
 @media (max-width: 809px) {
   .cs-concepts, .cs-photos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+[hidden] { display: none !important; }
