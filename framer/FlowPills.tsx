@@ -368,6 +368,7 @@ void main(){
       if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
     } catch (e) { console.warn("Gradient pills disabled:", e); return null; }
     stage.appendChild(canvas);   // after the bodies, so their indexes stay the same
+    canvas.__physics = { engine, bodies, sizes };   // read-only handle for debugging
     Object.assign(canvas.style, { position: "absolute", inset: "0", width: "100%", height: "100%", pointerEvents: "none", zIndex: "0" });
     els.forEach((e) => (e.style.zIndex = "1"));
     stage.classList.add("gl-pills");
