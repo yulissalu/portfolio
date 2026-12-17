@@ -59,6 +59,7 @@ uniform sampler2D uDye;   // fluid color
 uniform sampler2D uVel;   // fluid velocity (rg) and speed (b)
 uniform sampler2D uMask;  // the pill's text / icon
 uniform float uHasMask; uniform float uTone; uniform float uGlow; uniform float uDarkBg; uniform float uTime;
+uniform float uGrainPx;   // grain speck size in device pixels (relative to pill size)
 float sdRR(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
 float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 vec3 dye(vec2 uv, float spread){
@@ -73,7 +74,10 @@ void main(){
   float c = cos(uAng), s = sin(uAng);
   vec2 p = vec2(c * rel.x + s * rel.y, -s * rel.x + c * rel.y);
   float d = sdRR(p, uHalf, uRad);
-  float g = hash(floor(frag * uDpr)) - .5;
+  // Grain is sized relative to the pills, so it reads the same on every screen.
+  // Specks can't be smaller than a device pixel; finer grain is shown as
+  // softer grain instead (how finer grain averages out to the eye).
+  float g = (hash(floor(frag * uDpr / max(uGrainPx, 1.))) - .5) * min(uGrainPx, 1.);
   float alpha = 1. - smoothstep(-.7, .7, d);
 
   vec2 nrm = normalize(vec2(sdRR(p + vec2(1., 0.), uHalf, uRad) - sdRR(p - vec2(1., 0.), uHalf, uRad),
@@ -401,7 +405,7 @@ void main(){
     gl.enable(gl.SCISSOR_TEST);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
     const U = {};
-    ["uRes", "uDpr", "uC", "uHalf", "uRad", "uAng", "uTexel", "uDye", "uVel", "uMask", "uHasMask", "uTone", "uGlow", "uDarkBg", "uTime"]
+    ["uRes", "uDpr", "uC", "uHalf", "uRad", "uAng", "uTexel", "uDye", "uVel", "uMask", "uHasMask", "uTone", "uGlow", "uDarkBg", "uTime", "uGrainPx"]
       .forEach((n) => (U[n] = gl.getUniformLocation(prog, n)));
     gl.uniform1i(U.uDye, 0); gl.uniform1i(U.uVel, 1); gl.uniform1i(U.uMask, 2);
 
@@ -552,9 +556,10 @@ void main(){
     });
     addEventListener("pointerup", () => { ptr.down = false; });
 
+    const grainRefH = sizes.map((z) => z.h).sort((a, b) => a - b)[Math.floor(sizes.length / 2)] || 100;
     let cw = 0, ch = 0, dpr = 1;
     const resize = () => {
-      dpr = Math.min(devicePixelRatio || 1, 2);
+      dpr = Math.min(devicePixelRatio || 1, 3);
       cw = stage.clientWidth; ch = stage.clientHeight;
       canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr);
     };
@@ -617,6 +622,8 @@ void main(){
       gl.enable(gl.SCISSOR_TEST);
       gl.uniform2f(U.uRes, cw, ch);
       gl.uniform1f(U.uDpr, dpr);
+      // One speck per 1/212 of the median pill height (one device pixel on a 2x desktop).
+      gl.uniform1f(U.uGrainPx, (grainRefH / 212) * dpr);
       gl.uniform1f(U.uGlow, dark ? 0.75 : 0);   // no glow on a light page: it reads as a shadow
       gl.uniform1f(U.uDarkBg, dark ? 1 : 0);
       pills.forEach((pl) => {

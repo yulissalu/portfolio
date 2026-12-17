@@ -326,7 +326,7 @@ html.lenis, html.lenis body { height: auto; }
 }
 
 /* desktop pill set */
-/* Pills are 1.35× (desktop) and 1.3× (phone) their Framer size; text-to-pill ratio unchanged. */
+/* Pills are 1.35× (desktop) and 0.99× (phone) their Framer size, so they fill the same share of the hero on both; text-to-pill ratio unchanged. */
 .physics-big .pill-bha   { padding: 27px 40px; gap: 20px; font-size: 42px; border-radius: 22px; }
 .physics-big .pill-bha .dot { width: 30px; }
 .physics-big .pill-star  { padding: 34px; border-radius: 115px; }
@@ -337,15 +337,15 @@ html.lenis, html.lenis body { height: auto; }
 .physics-big .pill-hci   { padding: 27px 40px; font-size: 42px; border-radius: 26px; }
 
 /* tablet/phone pill set */
-.physics-small .pill-hci   { padding: 9px 20px; font-size: 21px; border-radius: 12px; }
-.physics-small .pill-arrow { padding: 13px 16px; border-radius: 66px; }
-.physics-small .pill-arrow svg { width: 14px; height: 17px; }
-.physics-small .pill-star  { padding: 12px 13px; border-radius: 110px; }
-.physics-small .pill-star svg { width: 20px; height: 20px; }
-.physics-small .pill-visual { padding: 10px 23px 10px 27px; font-size: 22px; border-radius: 14px; }
-.physics-small .pill-ux    { padding: 10px 20px; font-size: 22px; border-radius: 14px; }
-.physics-small .pill-bha   { padding: 9px 16px; gap: 20px; font-size: 18px; border-radius: 13px; }
-.physics-small .pill-bha .dot { width: 18px; }
+.physics-small .pill-hci   { padding: 7px 15px; font-size: 16px; border-radius: 9px; }
+.physics-small .pill-arrow { padding: 10px 12px; border-radius: 50px; }
+.physics-small .pill-arrow svg { width: 11px; height: 13px; }
+.physics-small .pill-star  { padding: 9px 10px; border-radius: 84px; }
+.physics-small .pill-star svg { width: 15px; height: 15px; }
+.physics-small .pill-visual { padding: 8px 18px 8px 21px; font-size: 17px; border-radius: 11px; }
+.physics-small .pill-ux    { padding: 8px 15px; font-size: 17px; border-radius: 11px; }
+.physics-small .pill-bha   { padding: 7px 12px; gap: 15px; font-size: 14px; border-radius: 10px; }
+.physics-small .pill-bha .dot { width: 14px; }
 
 /* Giant name: SVG text that always fills the width */
 .hero-text { padding: 5px 64px 30px; }
