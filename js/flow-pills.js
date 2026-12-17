@@ -6,12 +6,12 @@
 //   - throwing or spinning a pill sloshes the color inside it (inertia),
 //   - pills hitting each other or a wall swirl the color at the contact point.
 // The colors slowly relax back toward each pill's own composition.
-// A WebGL canvas draws the result as a soft gel: hue-preserving shading and a
-// sheen give it volume, the edges refract, the brightest color glows past the
-// edge, and moving fluid glows a little. The pill's text or icon is drawn into
-// a mask (same font and size as the DOM text) and rendered in the same
-// material — a deep tone of the fluid for text, a luminous tone for icons —
-// so it ripples and refracts with the flow. The DOM text stays for layout and
+// A slow ambient current keeps the gradients flowing on their own. A WebGL
+// canvas draws the result flat, with grain and a soft glow of each pill's own
+// colors past its edge. The pill's text or icon is drawn into a mask (same
+// font and size as the DOM text) and rendered in the same material — a deep
+// tone of the hue over light color, a bright tone over deep color — so it
+// flows with the gradient. The DOM text stays for layout and
 // is made transparent once the mask is ready.
 (function () {
   const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
@@ -26,12 +26,12 @@
   // Pills: color bands along the length. Circles: a deep jewel base with color
   // pooled toward one rim.
   const RECIPES = [
-    { bands: ["peri", "lilac", "blush"] },
-    { base: "deepViolet", rim: ["magenta", "peri"] },
-    { bands: ["violet", "magenta", "coral"] },
-    { bands: ["coral", "orange", "butter"] },
-    { base: "plum", rim: ["orange", "coral"] },
-    { bands: ["magenta", "blush", "orange"] },
+    { bands: ["deepViolet", "peri", "lilac", "blush"] },
+    { base: "deepViolet", rim: ["magenta", "coral"] },
+    { bands: ["deepViolet", "violet", "magenta", "coral"] },
+    { bands: ["plum", "coral", "orange", "butter"] },
+    { base: "plum", rim: ["orange", "butter"] },
+    { bands: ["plum", "magenta", "blush", "orange"] },
   ];
 
   const VERT = `attribute vec2 a; void main(){ gl_Position = vec4(a, 0., 1.); }`;
@@ -43,7 +43,7 @@ uniform vec2 uTexel;
 uniform sampler2D uDye;   // fluid color
 uniform sampler2D uVel;   // fluid velocity (rg) and speed (b)
 uniform sampler2D uMask;  // the pill's text / icon
-uniform float uHasMask; uniform float uTone; uniform float uGlow; uniform float uDarkBg;
+uniform float uHasMask; uniform float uTone; uniform float uGlow; uniform float uDarkBg; uniform float uTime;
 float sdRR(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
 float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 vec3 dye(vec2 uv, float spread){
@@ -71,44 +71,25 @@ void main(){
   if (alpha > 0.) {
     vec4 vs = texture2D(uVel, uv);
     vec2 vel = (vs.rg - .5) * 6.4;        // cells per frame
-    float speed = vs.b;
+    col = dye(uv, .7);
+    // Contrast: push values apart and saturate a little, staying in-hue.
+    col = mix(col, col * col * (3. - 2. * col), .45);
+    float lum = dot(col, vec3(.299, .587, .114));
+    col = clamp(mix(vec3(lum), col, 1.15), 0., 1.);
 
-    // Refraction: near the edge the color bends inward like a lens and the
-    // channels split slightly.
-    float e = 1. - smoothstep(0., 16., -d);
-    vec2 bend = -nUv * e * e * 14.;
-    vec2 split = nUv * e * 4.;
-    col = vec3(dye(clamp(uv + bend + split, 0., 1.), .7).r,
-               dye(clamp(uv + bend, 0., 1.), .7).g,
-               dye(clamp(uv + bend - split, 0., 1.), .7).b);
-
-    // Volume: a soft gel slab lit from the upper left. Shading multiplies the
-    // color (keeps the hue, never greys it); the rim deepens like a gel.
-    float B = min(uRad, 20.);
-    float t = clamp(-d / B, 0., 1.);
-    float tilt = (1. - t) * (1. - t) * 1.4;
-    vec2 nw = vec2(c * nrm.x - s * nrm.y, s * nrm.x + c * nrm.y);  // edge normal on screen
-    vec3 n = normalize(vec3(nw * tilt, 1.));
-    vec3 L = normalize(vec3(-.45, -.6, .75));
-    float shade = dot(n, L);
-    col *= .8 + .32 * shade;
-    col = mix(col, col * col * 1.15, (1. - t) * .3);
-    vec3 H = normalize(L + vec3(0., 0., 1.));
-    float spec = pow(max(dot(n, H), 0.), 28.);
-    col += vec3(1., .97, .95) * spec * .22 * (1. - t * .6);
-
-    // Moving fluid glows a little.
-    col += col * speed * .5;
-
-    // Text / icon in the same material, carried by the flow and refracted.
-    vec2 tuv = uv + vel * uTexel * 1.4;
-    vec2 tsp = px * (.45 + speed * 2.5);
-    vec3 m = vec3(mask(tuv + tsp), mask(tuv), mask(tuv - tsp));
-    vec3 ink = uTone < .5 ? col * col * .4 : mix(col, vec3(1., .97, .95), .8);
-    if (uTone > .5) {
-      float halo = (mask(tuv + px * vec2(4., 0.)) + mask(tuv - px * vec2(4., 0.)) + mask(tuv + px * vec2(0., 4.)) + mask(tuv - px * vec2(0., 4.))) * .25;
-      col += ink * halo * .35;            // icons emit a soft glow
-    }
+    // Text / icon in the same material, carried along by the flow. It takes
+    // a deep tone of the hue over light color and a bright tone of the hue
+    // over deep color (never white).
+    float m = mask(uv + vel * uTexel * 1.4);
+    // Light or dark is decided from the broader color around the letter, so a
+    // letter never splits half and half.
+    vec3 wide = dye(uv, 5.);
+    float wl = dot(mix(wide, wide * wide * (3. - 2. * wide), .45), vec3(.299, .587, .114));
+    float mx = max(col.r, max(col.g, col.b)) + 1e-4;
+    vec3 hue = col / mx;
+    vec3 deep = hue * hue * .24;                 // deep tone of the hue
+    vec3 tint = mix(hue, vec3(1.), .55);         // light tint of the hue
+    vec3 ink = uTone > .5 ? tint : mix(tint, deep, smoothstep(.36, .44, wl));
     col = mix(col, ink, m);
 
     col += g * .13;                       // film grain
@@ -120,7 +101,7 @@ void main(){
   float emx = max(edge.r, max(edge.g, edge.b)), emn = min(edge.r, min(edge.g, edge.b));
   float em = (emx - emn) * (.6 + .4 * emx);
   float glow = uGlow * em * exp(-max(d, 0.) / 16.) * (1. - alpha) * (.8 + g * .7);
-  vec4 halo = vec4(edge * glow, glow * mix(1., .45, uDarkBg));
+  vec4 halo = vec4(edge * glow, glow);
   gl_FragColor = vec4(col * alpha, alpha) + halo;
 }`;
 
@@ -311,7 +292,7 @@ void main(){
     gl.enable(gl.SCISSOR_TEST);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
     const U = {};
-    ["uRes", "uDpr", "uC", "uHalf", "uRad", "uAng", "uTexel", "uDye", "uVel", "uMask", "uHasMask", "uTone", "uGlow", "uDarkBg"]
+    ["uRes", "uDpr", "uC", "uHalf", "uRad", "uAng", "uTexel", "uDye", "uVel", "uMask", "uHasMask", "uTone", "uGlow", "uDarkBg", "uTime"]
       .forEach((n) => (U[n] = gl.getUniformLocation(prog, n)));
     gl.uniform1i(U.uDye, 0); gl.uniform1i(U.uVel, 1); gl.uniform1i(U.uMask, 2);
 
@@ -338,14 +319,14 @@ void main(){
       const rimA = Math.random() * Math.PI * 2;
       const bands = recipe.bands || [];
       const blobs = solid
-        ? (recipe.rim || []).map((name, n) => ({ col: C[name], x: 0.5 + Math.cos(rimA + n * 1.2) * 0.42, y: 0.5 + Math.sin(rimA + n * 1.2) * 0.42 }))
+        ? (recipe.rim || []).map((name, n) => ({ col: C[name], x: 0.5 + Math.cos(rimA + n * 1.4) * 0.5, y: 0.5 + Math.sin(rimA + n * 1.4) * 0.5 }))
         : bands.map((name, n) => ({ col: C[name], x: (n + 0.5) / bands.length + (Math.random() - 0.5) * 0.16, y: 0.25 + Math.random() * 0.5 }));
       const pl = {
         body, el, hw: w / 2, hh: h / 2, rad, nx, ny, cell, fl: new Fluid(nx, ny), solid,
         base: C[recipe.base || "violet"], blobs,
         tex: makeTex(nx, ny), vtex: makeTex(nx, ny), mtex: null,
         buf: new Uint8Array(nx * ny * 4), vbuf: new Uint8Array(nx * ny * 4),
-        pv: { x: 0, y: 0, a: 0 },
+        pv: { x: 0, y: 0, a: 0 }, seed: Math.random() * 6.28,
       };
       // The text / icon mask; the DOM text goes transparent once it's ready.
       buildMask(el, w, h, 2).then((cv) => {
@@ -366,14 +347,14 @@ void main(){
         if (solid) {
           c = base.slice();
           blobs.forEach((bl) => {
-            const w = Math.exp(-(((x - bl.x) / 0.27) ** 2 + ((y - bl.y) / 0.27) ** 2) / 2);
+            const w = Math.exp(-(((x - bl.x) / 0.22) ** 2 + ((y - bl.y) / 0.22) ** 2) / 2);
             c = c.map((v, n) => v + (bl.col[n] - v) * w);
           });
         } else {
           // Smooth bands along the length, with a gentle diagonal lean.
           let ws = 0; c = [0, 0, 0];
           blobs.forEach((bl) => {
-            const w = Math.exp(-(((x + (y - bl.y) * 0.12 - bl.x) / 0.2) ** 2));
+            const w = Math.exp(-(((x + (y - bl.y) * 0.18 - bl.x) / 0.15) ** 2));
             ws += w; bl.col.forEach((v, n) => (c[n] += v * w));
           });
           c = c.map((v) => v / (ws + 1e-6));
@@ -458,7 +439,7 @@ void main(){
       ptr.px = ptr.x; ptr.py = ptr.y;
 
       pills.forEach((pl) => {
-        const b = pl.body, fl = pl.fl;
+        const b = pl.body, fl = pl.fl, { nx, ny } = pl;
         // Inertia: the fluid lags behind the pill's acceleration.
         const ax = b.velocity.x - pl.pv.x, ay = b.velocity.y - pl.pv.y;
         const alpha = b.angularVelocity - pl.pv.a;
@@ -475,10 +456,19 @@ void main(){
           }
           if (ptr.down && drag.body === b) fl.radial(gx, gy, 0.12, Math.max(2, pl.ny * 0.3));
         }
+        // A slow ambient current keeps the gradient flowing on its own.
+        if (!reduced.matches) {
+          const t = performance.now() / 1000, fu = fl.u, fv = fl.v, a = 0.006;
+          for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+            const k = j * nx + i;
+            fu[k] += a * Math.sin(j * 0.45 + t * 0.7 + pl.seed);
+            fv[k] += a * 0.6 * Math.cos(i * 0.22 - t * 0.5 + pl.seed);
+          }
+        }
         fl.step({ ax: -lax * g, ay: -lay * g, alpha: reduced.matches ? 0 : alpha * 0.6 }, 0.004);
 
         // Upload color and velocity.
-        const { buf, vbuf, nx, ny } = pl;
+        const { buf, vbuf } = pl;
         for (let k = 0, n = nx * ny; k < n; k++) {
           const o = k * 4;
           buf[o] = clamp8(fl.r[k] * 255); buf[o + 1] = clamp8(fl.g[k] * 255); buf[o + 2] = clamp8(fl.b[k] * 255); buf[o + 3] = 255;
