@@ -24,17 +24,18 @@
   const PAPER_BASE = hex("#EFEBE6"), INK_BASE = hex("#07080F");   // soft bone instead of pure white
   const P = (h) => hex(h);
   // Saturated, electric colors (indigo, electric blue, violet, hot magenta,
-  // orange, red-orange); no pastels. Every path holds both warm and cool
+  // orange, red-orange), with a touch of bright yellow at the tip of two
+  // paths, always next to orange so it stays clean; no pastels. Every path holds both warm and cool
   // colors, and blue and orange always meet through magenta or violet so the
   // blend never passes through grey.
   const ON_PAPER = [   // color paths that start from the light base
-    [P("#2F5BFF"), P("#7A3CFF"), P("#F24BD0"), P("#FF8A1F")],
+    [P("#2F5BFF"), P("#7A3CFF"), P("#F24BD0"), P("#FF8A1F"), P("#FFD21F")],
     [P("#FF8A1F"), P("#FF4FD2"), P("#7A3CFF"), P("#1A1A8C")],
     [P("#3D6BFF"), P("#B23CF0"), P("#F24BD0"), P("#FF3B2E")],
     [P("#FF3B2E"), P("#F24BD0"), P("#7A3CFF"), P("#2F5BFF")],
   ];
   const ON_INK = [     // color paths that start from black
-    [P("#1A1A8C"), P("#3D6BFF"), P("#F24BD0"), P("#FF8A1F")],
+    [P("#1A1A8C"), P("#3D6BFF"), P("#F24BD0"), P("#FF8A1F"), P("#FFD21F")],
     [P("#4A0A18"), P("#FF3B2E"), P("#F24BD0"), P("#7A3CFF")],
   ];
   // Pull a color toward its own grey by (1 - f): f = 1 keeps it vivid, lower
@@ -46,7 +47,7 @@
   const buildLut = (base, path, sats) => {
     // A short hop from the base straight into color (no pastel band). Each
     // stop has its own saturation (one stays fully vivid as the accent).
-    const stops = [[0, base], ...path.map((c, n) => [0.12 + (0.88 * n) / Math.max(1, path.length - 1), saturate(c, sats[n])])];
+    const stops = [[0, base], ...path.map((c, n) => [0.12 + (0.88 * n) / Math.max(1, path.length - 1), saturate(c, sats[n] ?? 1)])];
     const lut = new Uint8Array(256 * 3);
     for (let n = 0; n < 256; n++) {
       const t = n / 255;
