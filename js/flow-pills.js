@@ -17,37 +17,24 @@
 // is made transparent once the mask is ready.
 (function () {
   const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
-  // Black/white inversion with gradient accents. Word pills sit on a light
+  // Black/white inversion with gradient accents. Word pills sit on a white
   // base (black text), circles on a black base (light icon); dark mode flips
   // them. Each pill's color runs out from its base along its own path through
   // the orb palette, always ending on a strong color for contrast.
-  const PAPER_BASE = hex("#EFEBE6"), INK_BASE = hex("#07080F");   // soft bone instead of pure white
+  const PAPER_BASE = hex("#FFFFFF"), INK_BASE = hex("#07080F");
   const P = (h) => hex(h);
-  // Saturated, electric colors (indigo, electric blue, violet, hot magenta,
-  // orange, red-orange), with a touch of bright yellow at the tip of two
-  // paths, always next to orange so it stays clean; no pastels. Every path holds both warm and cool
-  // colors, and blue and orange always meet through magenta or violet so the
-  // blend never passes through grey.
-  const ON_PAPER = [   // color paths that start from the light base
-    [P("#2F5BFF"), P("#7A3CFF"), P("#F24BD0"), P("#FF8A1F"), P("#FFD21F")],
-    [P("#FF8A1F"), P("#FF4FD2"), P("#7A3CFF"), P("#1A1A8C")],
-    [P("#3D6BFF"), P("#B23CF0"), P("#F24BD0"), P("#FF3B2E")],
-    [P("#FF3B2E"), P("#F24BD0"), P("#7A3CFF"), P("#2F5BFF")],
+  const ON_PAPER = [   // color paths that start from white
+    [P("#C9C2F2"), P("#72C6EE"), P("#2F86E0"), P("#1838B0")],
+    [P("#F4B4D8"), P("#FF8B57"), P("#FF5A1E")],
+    [P("#72C6EE"), P("#2F86E0"), P("#1838B0"), P("#0A0F2E")],
+    [P("#F4B4D8"), P("#C9C2F2"), P("#2F86E0")],
   ];
   const ON_INK = [     // color paths that start from black
-    [P("#1A1A8C"), P("#3D6BFF"), P("#F24BD0"), P("#FF8A1F"), P("#FFD21F")],
-    [P("#4A0A18"), P("#FF3B2E"), P("#F24BD0"), P("#7A3CFF")],
+    [P("#0A0F2E"), P("#1838B0"), P("#2F86E0"), P("#72C6EE")],
+    [P("#5A1A0A"), P("#FF5A1E"), P("#FF8B57"), P("#F4B4D8")],
   ];
-  // Pull a color toward its own grey by (1 - f): f = 1 keeps it vivid, lower
-  // values give a dustier version of the same hue.
-  const saturate = (c, f) => {
-    const l = c[0] * 0.299 + c[1] * 0.587 + c[2] * 0.114;
-    return c.map((v) => l + (v - l) * f);
-  };
-  const buildLut = (base, path, sats) => {
-    // A short hop from the base straight into color (no pastel band). Each
-    // stop has its own saturation (one stays fully vivid as the accent).
-    const stops = [[0, base], ...path.map((c, n) => [0.12 + (0.88 * n) / Math.max(1, path.length - 1), saturate(c, sats[n] ?? 1)])];
+  const buildLut = (base, path) => {
+    const stops = [[0, base], ...path.map((c, n) => [0.22 + (0.78 * n) / Math.max(1, path.length - 1), c])];
     const lut = new Uint8Array(256 * 3);
     for (let n = 0; n < 256; n++) {
       const t = n / 255;
@@ -356,13 +343,6 @@ void main(){
         rim: 0.32 + Math.random() * 0.14,
         rimW: Math.max(3, h * 0.07),
         path: i,
-        // Saturation contrast inside each pill: two colors fully vivid, the
-        // others softer, shuffled so the vivid ones land in different places.
-        sats: (() => {
-          const out = [1, 1, 0.5 + Math.random() * 0.12, 0.7 + Math.random() * 0.12];
-          for (let n = out.length - 1; n > 0; n--) { const m = Math.floor(Math.random() * (n + 1)); [out[n], out[m]] = [out[m], out[n]]; }
-          return out;
-        })(),
       };
       const pl = {
         body, el, hw: w / 2, hh: h / 2, rad, nx, ny, cell, fl: new Fluid(nx, ny), solid,
@@ -387,7 +367,7 @@ void main(){
       const onInk = pl.solid !== dark;                 // black base (light icon)
       const paths = onInk ? ON_INK : ON_PAPER;
       pl.onInk = onInk;
-      pl.lut = buildLut(onInk ? INK_BASE : PAPER_BASE, paths[look.path % paths.length], look.sats);
+      pl.lut = buildLut(onInk ? INK_BASE : PAPER_BASE, paths[look.path % paths.length]);
       const ca = Math.cos(look.ang), sa = Math.sin(look.ang);
       const ext = Math.abs(pl.hw * ca) + Math.abs(pl.hh * sa);   // half-extent along the gradient
       for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
@@ -399,10 +379,7 @@ void main(){
         // blends stays on the pill's own path and never turns muddy.
         const q = Math.max(0, (u - look.split) / (1 - look.split));
         const side = Math.pow(q, look.power);
-        // The edge sweeps along the color path as it goes around the pill, so
-        // even a pill with only a little color shows both warm and cool.
-        const sweep = 0.5 + 0.5 * Math.cos(Math.atan2(Y / pl.hh, X / pl.hw) - look.ang);
-        const edge = (look.rim + 0.6 * sweep) * Math.exp(-Math.max(0, -sdRR(X, Y, pl.hw, pl.hh, pl.rad)) / look.rimW);
+        const edge = look.rim * Math.exp(-Math.max(0, -sdRR(X, Y, pl.hw, pl.hh, pl.rad)) / look.rimW);
         fl.tr[k] = Math.min(1, 1 - (1 - side) * (1 - edge));
       }
       fl.r.set(fl.tr);
