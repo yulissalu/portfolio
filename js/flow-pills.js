@@ -355,12 +355,11 @@ void main(){
         rim: 0.32 + Math.random() * 0.14,
         rimW: Math.max(3, h * 0.07),
         path: i,
-        // Saturation: an overall level per pill (vivid to dusty), varied per
-        // color, with one color kept fully vivid as the accent.
+        // Saturation contrast inside each pill: two colors fully vivid, the
+        // others softer, shuffled so the vivid ones land in different places.
         sats: (() => {
-          const level = 0.5 + Math.random() * 0.5;
-          const out = Array.from({ length: 4 }, () => Math.min(1, level * (0.7 + Math.random() * 0.45)));
-          out[Math.floor(Math.random() * 4)] = 1;
+          const out = [1, 1, 0.5 + Math.random() * 0.12, 0.7 + Math.random() * 0.12];
+          for (let n = out.length - 1; n > 0; n--) { const m = Math.floor(Math.random() * (n + 1)); [out[n], out[m]] = [out[m], out[n]]; }
           return out;
         })(),
       };
