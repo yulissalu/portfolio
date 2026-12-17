@@ -36,6 +36,9 @@
     }
     return RAMP[RAMP.length - 1][1].slice();
   };
+  // Dominant ramp position per pill (page order, cycled): orange, navy,
+  // sky, pink, royal blue, lavender.
+  const DOMINANT = [0.95, 0.06, 0.45, 0.74, 0.2, 0.6];
   const LUT = new Uint8Array(1024 * 3);
   for (let n = 0; n < 1024; n++) ramp(n / 1023).forEach((v, i) => (LUT[n * 3 + i] = Math.round(v * 255)));
 
@@ -320,13 +323,18 @@ void main(){
       const cell = Math.max(3, Math.min(6, h / 14));
       const nx = Math.max(10, Math.round(w / cell)), ny = Math.max(8, Math.round(h / cell));
       const solid = el.classList.contains("solid");
-      // This pill's window onto the ramp: direction, span and curve.
+      // This pill's take on the ramp: one dominant color (a different one
+      // per pill) filling most of it, with the other colors squeezed toward
+      // one end. "power" sets how dominant: high ≈ 90/10, low ≈ 60/40.
       const look = {
         ang: Math.random() * Math.PI * 2,
-        span: 0.45 + Math.random() * 0.35,           // ramp covered per 100px
-        mid: 0.18 + Math.random() * 0.64,             // ramp position at the center
-        bend: (Math.random() - 0.5) * 0.5,            // curvature of the bands
+        main: DOMINANT[i % DOMINANT.length],
+        power: 1.6 + Math.random() * 3.4,
+        split: (Math.random() - 0.5) * 0.9,           // where the dominant area ends
+        reach: 0.45 + Math.random() * 0.4,           // how far along the ramp the minority colors go
+        bend: (Math.random() - 0.5) * 0.35,
       };
+      if (look.main > 0.5) look.reach *= -1;          // always run back into the ramp
       const pl = {
         body, el, hw: w / 2, hh: h / 2, rad, nx, ny, cell, fl: new Fluid(nx, ny), solid,
         look,
@@ -348,13 +356,19 @@ void main(){
     const compose = (pl) => {
       const { fl, nx, ny, cell, look } = pl;
       const ca = Math.cos(look.ang), sa = Math.sin(look.ang);
+      const ext = Math.abs(pl.hw * ca) + Math.abs(pl.hh * sa);   // half-extent along the gradient
       for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
         const k = j * nx + i;
-        const X = ((i + 0.5) * cell - pl.hw) / 100, Y = ((j + 0.5) * cell - pl.hh) / 100;
-        const along = X * ca + Y * sa, across = -X * sa + Y * ca;
+        const X = (i + 0.5) * cell - pl.hw, Y = (j + 0.5) * cell - pl.hh;
+        const u = (X * ca + Y * sa) / ext;                          // -1..1 along the pill
+        const across = (-X * sa + Y * ca) / ext;
+        // Past the split point, the color runs off along the ramp on a power
+        // curve, so most of the pill stays on the dominant color.
+        const q = Math.max(0, (u - look.split) / (1 - look.split));
+        const t = look.main + look.reach * Math.pow(q, look.power) + look.bend * across * across;
         // The fluid carries a position on the palette ramp, not a color, so
         // anything it blends stays on the palette and never turns muddy.
-        fl.tr[k] = Math.max(0, Math.min(1, look.mid + along * look.span + look.bend * across * across * 2));
+        fl.tr[k] = Math.max(0, Math.min(1, t));
       }
       fl.r.set(fl.tr);
     };
