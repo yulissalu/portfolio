@@ -55,6 +55,17 @@ const MOTION = {
     maxStepsPerFrame: 4,   // catch-up limit after a dropped frame
     spawnTries: 40,        // attempts to find a non-overlapping start spot per pill
   },
+
+  // Pill material (grainy chrome). The metal stays lit from a fixed direction,
+  // so reflections slide across a pill as it tumbles; motion stretches it.
+  material: {
+    stretch: 0.045,        // extra length per px/step of speed
+    maxStretch: 0.55,      // cap on that stretch
+    grabStretch: 0.12,     // extra stretch while a pill is held
+    follow: 0.14,          // how fast the highlight eases toward the cursor (0–1)
+    reach: 0.9,            // cursor counts as "near" within this × pill diagonal
+    drift: 0.00025,        // idle shimmer speed
+  },
 };
 
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -269,12 +280,59 @@ function startPhysics(stage, { sleeping }) {
     }
   };
 
-  const render = () => {
+  // Material state per pill: highlight position (% of the metal layer),
+  // smoothed speed and direction of travel.
+  const M = MOTION.material;
+  const pills = els.map((el) => el.querySelector(".pill"));
+  const mat = sizes.map(({ w, h }, i) => {
+    const d = Math.ceil(Math.hypot(w, h) * 1.15);
+    pills[i].style.setProperty("--d0", d + "px");
+    return { d, gx: 38, gy: 40, speed: 0, dir: 0, seed: Math.random() * 6.28, last: "" };
+  });
+  let hovering = false;
+  stage.addEventListener("pointerenter", () => (hovering = true));
+  stage.addEventListener("pointerleave", () => (hovering = false));
+
+  const shade = (now) => {
+    bodies.forEach((body, i) => {
+      const m = mat[i];
+      const v = body.velocity;
+      const sp = Math.hypot(v.x, v.y);
+      if (sp > 0.05) m.dir = Math.atan2(v.y, v.x);
+      m.speed += (sp - m.speed) * 0.2;
+      const held = drag.body === body;
+      const k = 1 + Math.min(m.speed * M.stretch, M.maxStretch) + (held ? M.grabStretch : 0);
+
+      // Highlight: follow the cursor when it's near, otherwise drift slowly.
+      let tx = 38 + Math.sin(now * M.drift + m.seed) * 10;
+      let ty = 40 + Math.cos(now * M.drift * 0.8 + m.seed) * 8;
+      if (hovering) {
+        const dx = mouse.position.x - body.position.x, dy = mouse.position.y - body.position.y;
+        if (Math.hypot(dx, dy) < m.d * M.reach) { tx = 50 + (dx / m.d) * 100; ty = 50 + (dy / m.d) * 100; }
+      }
+      m.gx += (tx - m.gx) * M.follow;
+      m.gy += (ty - m.gy) * M.follow;
+
+      // Counter-rotate so the light stays put, then stretch along travel.
+      const t = `rotate(${(-body.angle).toFixed(3)}rad) rotate(${m.dir.toFixed(3)}rad) ` +
+        `scale(${k.toFixed(3)}, ${(1 / Math.sqrt(k)).toFixed(3)}) rotate(${(-m.dir).toFixed(3)}rad)`;
+      const key = t + m.gx.toFixed(1) + m.gy.toFixed(1);
+      if (key === m.last) return;
+      m.last = key;
+      const st = pills[i].style;
+      st.setProperty("--m", t);
+      st.setProperty("--gx", m.gx.toFixed(1) + "%");
+      st.setProperty("--gy", m.gy.toFixed(1) + "%");
+    });
+  };
+
+  const render = (now = performance.now()) => {
     bodies.forEach((body, i) => {
       const { w, h } = sizes[i];
       els[i].style.transform =
         `translate3d(${body.position.x - w / 2}px, ${body.position.y - h / 2}px, 0) rotate(${body.angle}rad)`;
     });
+    if (!reducedMotion.matches) shade(now);
   };
   render();
   els.forEach((el) => (el.style.visibility = "visible"));
@@ -288,7 +346,7 @@ function startPhysics(stage, { sleeping }) {
     last = now;
     while (acc >= P.stepMs) { Engine.update(engine, P.stepMs); acc -= P.stepMs; }
     bodies.forEach(contain);
-    render();
+    render(now);
     requestAnimationFrame(loop);
   };
   const setRunning = () => {

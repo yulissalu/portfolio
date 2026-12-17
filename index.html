@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,400;1,400&family=Space+Grotesk:wght@500&family=Space+Mono&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=2026121705">
+  <link rel="stylesheet" href="css/style.css?v=2026121706">
   <script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
 </head>
 <body class="page-home">
@@ -32,6 +32,13 @@
           <div class="nav-toggle"><button class="theme-toggle" aria-label="Light/Dark Toggle"></button></div>
         </header>
 
+        <!-- Pill material: soft liquid warp on the metal gradient (see .pill::before) -->
+        <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+          <filter id="pill-warp" x="-10%" y="-10%" width="120%" height="120%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.009 0.014" numOctaves="2" seed="7"/>
+            <feDisplacementMap in="SourceGraphic" scale="46" xChannelSelector="R" yChannelSelector="G"/>
+          </filter>
+        </svg>
         <!-- Falling pills, desktop set. Drag them around. -->
         <div class="physics physics-big" data-physics="sleep" aria-hidden="true">
           <div class="body"><div class="pill pill-bha">BHA<span class="dot"></span></div></div>
@@ -180,6 +187,6 @@
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.18.0/matter.min.js"></script>
   <script src="js/vendor/lenis-1.0.29.min.js"></script>
-  <script src="js/main.js?v=2026121513"></script>
+  <script src="js/main.js?v=2026121701"></script>
 </body>
 </html>
