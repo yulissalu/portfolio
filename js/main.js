@@ -199,7 +199,7 @@ if (cursor && desktopCursor.matches) {
 // walls on all sides, drag with mouse or touch. Pills are the real DOM
 // elements, moved with transforms.
 function startPhysics(stage, { sleeping }) {
-  const { Engine, World, Bodies, Body, Mouse, MouseConstraint, Composite, Bounds, Sleeping } = Matter;
+  const { Engine, World, Bodies, Body, Mouse, MouseConstraint, Composite, Bounds, Sleeping, Events } = Matter;
   const P = MOTION.physics;
   const engine = Engine.create({ enableSleeping: sleeping, gravity: { x: 0, y: P.gravityY } });
   let W = stage.clientWidth, H = stage.clientHeight;
@@ -225,7 +225,7 @@ function startPhysics(stage, { sleeping }) {
 
   // Pills: measured once (they're rigid), spawned at random spots inside the
   // stage, retrying so they don't start overlapping each other or a wall.
-  const els = [...stage.children];
+  const els = [...stage.querySelectorAll(":scope > .body")];
   const sizes = els.map((el) => { const r = el.getBoundingClientRect(); return { w: r.width, h: r.height }; });
   const bodies = [];
   sizes.forEach(({ w, h }) => {
@@ -326,13 +326,19 @@ function startPhysics(stage, { sleeping }) {
     });
   };
 
+  // Liquid-metal surface (js/liquid-pills.js); falls back to the CSS material.
+  const liquid = window.createLiquidPills
+    ? window.createLiquidPills(stage, { bodies, els, sizes, engine, drag, Events, reduced: reducedMotion })
+    : null;
+
   const render = (now = performance.now()) => {
     bodies.forEach((body, i) => {
       const { w, h } = sizes[i];
       els[i].style.transform =
         `translate3d(${body.position.x - w / 2}px, ${body.position.y - h / 2}px, 0) rotate(${body.angle}rad)`;
     });
-    if (!reducedMotion.matches) shade(now);
+    if (liquid) liquid.frame(now);
+    else if (!reducedMotion.matches) shade(now);
   };
   render();
   els.forEach((el) => (el.style.visibility = "visible"));

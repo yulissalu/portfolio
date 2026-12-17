@@ -312,6 +312,20 @@ html.lenis, html.lenis body { height: auto; }
   opacity: 1;
 }
 .pill > * { position: relative; }
+
+/* Liquid-metal pills: a WebGL canvas (js/liquid-pills.js) draws the metal
+   behind the pill text, so the CSS material is switched off. */
+.liquid-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.physics > .body { z-index: 1; }
+.liquid .pill { background: transparent; box-shadow: none; }
+.liquid .pill::before,
+.liquid .pill::after { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .pill::before { filter: none; }
 }
