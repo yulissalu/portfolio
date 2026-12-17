@@ -401,7 +401,8 @@ void main(){
     const pills = bodies.map((body, i) => {
       const el = pillRoot(els[i]);
       const { w, h } = sizes[i];
-      const rad = Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, w / 2, h / 2);
+      const zoomK = el.offsetWidth ? el.getBoundingClientRect().width / el.offsetWidth : 1;   // pill scale (CSS zoom)
+      const rad = Math.min((parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0) * zoomK, w / 2, h / 2);
       const cell = Math.max(3, Math.min(6, h / 14));
       const nx = Math.max(10, Math.round(w / cell)), ny = Math.max(8, Math.round(h / cell));
       const solid = !el.textContent.trim();             // icon-only pills are the filled circles
