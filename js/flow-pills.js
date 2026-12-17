@@ -5,8 +5,10 @@
 //   - pressing pushes the color outward from the cursor,
 //   - throwing or spinning a pill sloshes the color inside it (inertia),
 //   - pills hitting each other or a wall swirl the color at the contact point.
-// The colors slowly relax back toward each pill's own composition.
-// A slow ambient current keeps the gradients flowing on their own. A WebGL
+// The colors slowly relax back toward each pill's own composition. The fluid
+// carries a position on the palette ramp rather than RGB, so colors never mix
+// into mud.
+// The color only moves when the visitor touches, drags or throws a pill. A WebGL
 // canvas draws the result flat, with grain and a soft glow of each pill's own
 // colors past its edge. The pill's text or icon is drawn into a mask (same
 // font and size as the DOM text) and rendered in the same material — a deep
@@ -34,6 +36,8 @@
     }
     return RAMP[RAMP.length - 1][1].slice();
   };
+  const LUT = new Uint8Array(1024 * 3);
+  for (let n = 0; n < 1024; n++) ramp(n / 1023).forEach((v, i) => (LUT[n * 3 + i] = Math.round(v * 255)));
 
   const VERT = `attribute vec2 a; void main(){ gl_Position = vec4(a, 0., 1.); }`;
   const FRAG = `
@@ -348,10 +352,11 @@ void main(){
         const k = j * nx + i;
         const X = ((i + 0.5) * cell - pl.hw) / 100, Y = ((j + 0.5) * cell - pl.hh) / 100;
         const along = X * ca + Y * sa, across = -X * sa + Y * ca;
-        const c = ramp(look.mid + along * look.span + look.bend * across * across * 2);
-        fl.tr[k] = c[0]; fl.tg[k] = c[1]; fl.tb[k] = c[2];
+        // The fluid carries a position on the palette ramp, not a color, so
+        // anything it blends stays on the palette and never turns muddy.
+        fl.tr[k] = Math.max(0, Math.min(1, look.mid + along * look.span + look.bend * across * across * 2));
       }
-      fl.r.set(fl.tr); fl.g.set(fl.tg); fl.b.set(fl.tb);
+      fl.r.set(fl.tr);
     };
     pills.forEach(compose);
     const readTheme = () => {
@@ -374,10 +379,15 @@ void main(){
       return [c * x + s * y, -s * x + c * y];
     };
 
+    // Only the visitor moves the color: inertia and collisions count only
+    // while a pill is held or for a few seconds after a throw.
+    let userUntil = 0;
+    const userActive = () => performance.now() < userUntil;
+
     // Collisions swirl the color at the contact point.
     const byBody = new Map(pills.map((pl) => [pl.body, pl]));
     Events.on(engine, "collisionStart", (ev) => {
-      if (reduced.matches) return;
+      if (reduced.matches || !userActive()) return;
       ev.pairs.forEach(({ bodyA, bodyB, collision }) => {
         const pt = collision.supports && collision.supports[0];
         if (!pt) return;
@@ -435,7 +445,8 @@ void main(){
         const alpha = b.angularVelocity - pl.pv.a;
         pl.pv.x = b.velocity.x; pl.pv.y = b.velocity.y; pl.pv.a = b.angularVelocity;
         const [lax, lay] = toLocalVec(pl, ax, ay);
-        const g = reduced.matches ? 0 : 0.9 / pl.cell;
+        if (drag.body) userUntil = performance.now() + 3500;
+        const g = reduced.matches || !userActive() ? 0 : 0.9 / pl.cell;
         // Cursor drags the color along with it; holding a pill keeps pushing.
         if (ptr.in && !reduced.matches) {
           const [gx, gy, lx, ly] = toGrid(pl, ptr.x, ptr.y);
@@ -446,22 +457,14 @@ void main(){
           }
           if (ptr.down && drag.body === b) fl.radial(gx, gy, 0.12, Math.max(2, pl.ny * 0.3));
         }
-        // A slow ambient current keeps the gradient flowing on its own.
-        if (!reduced.matches) {
-          const t = performance.now() / 1000, fu = fl.u, fv = fl.v, a = 0.006;
-          for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
-            const k = j * nx + i;
-            fu[k] += a * Math.sin(j * 0.45 + t * 0.7 + pl.seed);
-            fv[k] += a * 0.6 * Math.cos(i * 0.22 - t * 0.5 + pl.seed);
-          }
-        }
-        fl.step({ ax: -lax * g, ay: -lay * g, alpha: reduced.matches ? 0 : alpha * 0.6 }, 0.004);
+        fl.step({ ax: -lax * g, ay: -lay * g, alpha: reduced.matches || !userActive() ? 0 : alpha * 0.6 }, 0.004);
 
         // Upload color and velocity.
         const { buf, vbuf } = pl;
         for (let k = 0, n = nx * ny; k < n; k++) {
           const o = k * 4;
-          buf[o] = clamp8(fl.r[k] * 255); buf[o + 1] = clamp8(fl.g[k] * 255); buf[o + 2] = clamp8(fl.b[k] * 255); buf[o + 3] = 255;
+          const li = Math.max(0, Math.min(1023, Math.round(fl.r[k] * 1023))) * 3;
+          buf[o] = LUT[li]; buf[o + 1] = LUT[li + 1]; buf[o + 2] = LUT[li + 2]; buf[o + 3] = 255;
           const u = fl.u[k], v = fl.v[k];
           vbuf[o] = clamp8(128 + u * 40); vbuf[o + 1] = clamp8(128 + v * 40);
           vbuf[o + 2] = clamp8(Math.hypot(u, v) * 160); vbuf[o + 3] = 255;
