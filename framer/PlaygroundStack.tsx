@@ -22,8 +22,8 @@ import { RenderTarget } from "framer"
 // pill with the work's title on hover.
 // Detail: clicking a sheet flies it flat into the middle and clears the glass,
 // sized to its own aspect ratio and the window. Arrows, swipes, the wheel or the
-// edges of the screen move to the next work. "Info" blurs the work and shows its
-// details; Esc or the close button returns to the stack.
+// edges of the screen move to the next work. "Info" shows its details beside
+// the work; Esc or the close button returns to the stack.
 // Shared by the GitHub site (js/playground-stack.js) and Framer
 // (framer/PlaygroundStack.tsx).
 (function (root) {
@@ -80,7 +80,6 @@ import { RenderTarget } from "framer"
 .pgs-edge.r { right: 0; top: 0; width: calc(var(--half) * 2); height: 100%; transform-origin: 100% 50%; transform: translateZ(calc(var(--half) * -1)) rotateY(90deg); --d: 270deg; }
 .pgs.is-detail .pgs-card { cursor: default; }
 .pgs.is-detail .pgs-card.is-side { cursor: pointer; }
-.pgs.is-info .pgs-card.is-current img { filter: blur(26px) saturate(.6); }
 
 .pgs-ui { position: absolute; inset: 0; pointer-events: none; font-family: var(--pgs-font); color: var(--pgs-fg); }
 .pgs-bar { position: absolute; bottom: var(--pgs-pad); display: flex; gap: 8px; align-items: flex-end; }
