@@ -3,10 +3,11 @@
 // Overview: the works stand in a receding diagonal line of thin glass panes.
 // Scrolling the page walks through the stack (the stage is sticky, so the
 // site's own smooth scroll drives it); every sheet eases toward its place with
-// the same honey easing as the home-page pills. Each work is printed into its
-// sheet once, in WebGL: frosted diffusion with fine grain, a slow refractive
-// warp, stronger bending and chromatic fringing toward the edges, and halation (bright areas bloom warmly into the glass and spill past
-// its edges). A light sheen slides across each sheet as it turns.
+// the same honey easing as the home-page pills. Each work is printed into a
+// thin pane of glass once, in WebGL: vivid and sharp across most of the pane,
+// turning progressively frostier and more see-through toward its leading side,
+// so the panes behind show through softly. A faint reflection slides across
+// each pane as it turns.
 // Navigation matches the case studies' section nav: the works listed down the
 // bottom right (number + title, the current one larger and darker). The site's cursor ring follows the pointer and opens into a
 // pill with the work's title on hover.
@@ -168,88 +169,43 @@
 
   // ---- Glass print (WebGL, once per work)
   const VS = "attribute vec2 p; varying vec2 v; void main(){ v = p * .5 + .5; gl_Position = vec4(p, 0., 1.); }";
-  // Frosted optical glass with the work embedded in it. Colour, blacks and
-  // contrast are kept; the satin frost only softens fine detail. Light from
-  // bright, saturated areas scatters a little through the slab (and just past
-  // its edge); a polished bevel catches the work's own colours.
+  // Frosted glass, as in the reference: the work stays vivid and sharp across
+  // most of the pane; toward its leading (left) side the glass turns
+  // progressively frostier and more see-through. Clean, thin edges; no glow
+  // or rim.
   const FS = `precision highp float;
 varying vec2 v;
 uniform sampler2D img; uniform vec2 res; uniform vec4 rect; uniform float seed;
 float h(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
   return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
-float fbm(vec2 p){ float a = .5, s = 0.; for (int i = 0; i < 4; i++) { s += a * n(p); p *= 2.07; a *= .5; } return s; }
 vec3 tex(vec2 q){ return texture2D(img, clamp(q, .001, .999)).rgb; }
 float lum(vec3 c){ return dot(c, vec3(.2126, .7152, .0722)); }
-float glow(vec3 c){ float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b));
-  float sat = mx > 0. ? (mx - mn) / mx : 0.; return smoothstep(.62, 1., mx) * (.3 + .7 * sat); }
 void main(){
   vec2 px = v * res; px.y = res.y - px.y;
-  vec2 size = rect.zw - rect.xy; float S = min(size.x, size.y);
+  vec2 size = rect.zw - rect.xy;
   vec2 asp = vec2(1., size.x / size.y);
   vec2 q = (px - rect.xy) / size;
-  float de = min(min(px.x - rect.x, rect.z - px.x), min(px.y - rect.y, rect.w - px.y));   // px from the edge
-  float edge = exp(-max(de, 0.) / (S * .03));
-  // radial falloff from the middle of the slab: frostier and more see-through toward the edges
-  float rad = length((q - .5) * 2.) / 1.4142;
-  float fade = smoothstep(.22, 1.05, rad);
-  // refraction: a faint sandblasted undulation, and lensing into the bevel
-  vec2 warp = (vec2(fbm(q * 3.1 + seed), fbm(q * 3.1 + seed + 9.1)) - .5) * .005;
-  warp += (q - .5) * -edge * .018;
-  vec3 sharp = tex(q + warp);
-  // satin frost: a small stochastic diffusion, dispersing only near the edges
-  float r0 = (.0014 + .001 * fbm(q * 6. + seed * 1.7)) * (1. + fade * 2.);
-  float ca = edge * .004;
+  if (q.x < 0. || q.x > 1. || q.y < 0. || q.y > 1.) { gl_FragColor = vec4(0.); return; }
+  // progressive frost toward the leading side, with a gentle wobble so it isn't a ruler-straight gradient
+  float g = smoothstep(.5, -.02, q.x + (n(q * vec2(3., 5.) + seed) - .5) * .12);
+  float r0 = .0012 + g * .026;
   vec3 diff = vec3(0.);
-  for (int i = 0; i < 14; i++) {
+  for (int i = 0; i < 16; i++) {
     float fi = float(i);
     float a = fi * 2.39996 + h(px + fi) * 6.283;
-    vec2 o = vec2(cos(a), sin(a)) * sqrt((fi + .5) / 14.) * r0 * asp;
-    vec2 u = q + warp + o, d = u - .5;
-    diff += vec3(tex(u + d * ca).r, tex(u).g, tex(u - d * ca).b);
+    diff += tex(q + vec2(cos(a), sin(a)) * sqrt((fi + .5) / 16.) * r0 * asp);
   }
-  diff /= 14.;
-  vec3 col = mix(sharp, diff, .5 + .25 * fade);
-  // keep colour and depth: restore the saturation and contrast the diffusion softens
+  diff /= 16.;
+  vec3 col = mix(tex(q), diff, .25 + .75 * g);
+  // keep it vivid
   float L = lum(col);
-  col = mix(vec3(L), col, 1.24);
-  col = clamp((col - .5) * 1.05 + .5, 0., 1.);
-  // satin surface: a very fine tooth, mostly in the lights
-  col += (h(px + seed) - .5) * .012 * (.3 + L);
-  // restrained bloom: bright, saturated areas scatter their own colour
-  vec3 bl = vec3(0.); float bw = 0.;
-  for (int i = 0; i < 12; i++) {
-    float fi = float(i); float a = fi * 2.39996; float r = .014 + .055 * sqrt(fi / 12.);
-    vec3 c = tex(q + vec2(cos(a), sin(a)) * r * asp); float w = glow(c);
-    bl += c * w; bw += w;
-  }
-  bl /= 12.;
-  vec3 halo = bl * mix(vec3(1.), vec3(1., .82, .7), .35);   // light scattering in the glass, a little warm
-  col = 1. - (1. - col) * (1. - halo * .36);   // screen, so blacks stay black
-  // dreamy soft focus: a wide, luminous blur of the work screened over it (lights only)
-  vec3 soft = vec3(0.);
-  for (int i = 0; i < 10; i++) { float fi = float(i); float a = fi * 2.39996 + 1.1; float r = .02 + .035 * sqrt(fi / 10.);
-    soft += tex(q + warp + vec2(cos(a), sin(a)) * r * asp); }
-  soft /= 10.;
-  col = 1. - (1. - col) * (1. - soft * smoothstep(.25, .9, lum(soft)) * .1);
-  // polished bevel: the work's own colour, brightened, in a thin band on the edge;
-  // a faint seam where the bevel meets the face
-  float bevel = smoothstep(3.2, .4, de);
-  col = mix(col, clamp(col * 1.35 + .05, 0., 1.), bevel * .75);
-  col *= 1. - .07 * smoothstep(1.5, 0., abs(de - 4.));
-  // translucency: lights let a little more through than darks
-  // opacity across the slab: nearly solid in the middle, falling away radially to almost
-  // clear, then a little more solid again right at the rim, like the thick edge of real glass
-  float alpha = mix(.97, .12, smoothstep(.22, .9, rad));
-  alpha = max(alpha, .12 + .38 * smoothstep(S * .05, 0., de));
-  alpha = max(alpha, bevel * .85);   // the polished edge stays crisp
-  // outside the slab: only the scattered light of bright, saturated colours near the edge
-  vec2 qc = clamp(q, 0., 1.);
-  vec3 near = vec3(0.); float nw = 0.;
-  for (int i = 0; i < 8; i++) { float a = float(i) * .785; vec3 c = tex(qc + vec2(cos(a), sin(a)) * .02); near += c; nw += glow(c); }
-  near /= 8.; nw /= 8.;
-  float spill = exp(-max(-de, 0.) / (S * .022)) * nw * .36;
-  gl_FragColor = de >= 0. ? vec4(clamp(col, 0., 1.), alpha) : vec4(near * mix(vec3(1.), vec3(1., .85, .75), .3), spill);
+  col = clamp(mix(vec3(L), col, 1.12), 0., 1.);
+  col = clamp((col - .5) * 1.04 + .5, 0., 1.);
+  col += (h(px + seed) - .5) * .008;
+  // see-through: mostly solid, clearing toward the frosted side
+  float alpha = .9 - .5 * g;
+  gl_FragColor = vec4(col, alpha);
 }`;
   let baker = null;
   function getBaker() {
@@ -275,7 +231,7 @@ void main(){
       baker = (img, seed) => {
         const iw = img.naturalWidth, ih = img.naturalHeight;
         const long = 900, k = long / Math.max(iw, ih);
-        const w = Math.round(iw * k), hh = Math.round(ih * k), m = Math.round(Math.min(w, hh) * 0.05);
+        const w = Math.round(iw * k), hh = Math.round(ih * k), m = 0;   // the pane ends at its edge: no glow past it
         // texture at a modest size keeps the upload fast
         scratch.width = w; scratch.height = hh;
         scratch.getContext("2d").drawImage(img, 0, 0, w, hh);
@@ -570,7 +526,7 @@ void main(){
         const w = cardH * c.ratio, h = cardH;
         c.el.style.width = `${w}px`; c.el.style.height = `${h}px`;
         c.el.style.marginLeft = `${-w / 2}px`; c.el.style.marginTop = `${-h / 2}px`;
-        c.el.style.setProperty("--half", `${Math.max(1.5, cardH * 0.006).toFixed(2)}px`);
+        c.el.style.setProperty("--half", `${Math.max(1, cardH * 0.004).toFixed(2)}px`);
         c.el.style.transform = `translate3d(${s.x.toFixed(2)}px, ${s.y.toFixed(2)}px, ${s.z.toFixed(2)}px) rotateY(${s.ry.toFixed(3)}deg) rotateX(${s.rx.toFixed(3)}deg) scale(${s.s.toFixed(4)})`;
         c.el.style.opacity = s.o.toFixed(3);
         c.el.style.setProperty("--fog", s.fog.toFixed(3));
@@ -579,7 +535,7 @@ void main(){
         c.el.style.setProperty("--sheen", `${(50 + s.ry * 1.6 + (s.x / (W || 1)) * 60).toFixed(1)}%`);
         // Fresnel: reflection grows with the viewing angle (screen offset adds to the turn)
         const ang = Math.min(75, Math.hypot(s.ry - (s.x / (W || 1)) * 25, s.rx + (s.y / (H || 1)) * 20));
-        c.el.style.setProperty("--fres", (0.08 + 0.6 * Math.pow(ang / 75, 1.4)).toFixed(3));
+        c.el.style.setProperty("--fres", (0.04 + 0.32 * Math.pow(ang / 75, 1.4)).toFixed(3));
         c.el.style.setProperty("--spec-x", `${(62 - s.ry * 1.4).toFixed(1)}%`);
         c.el.style.setProperty("--spec-y", `${(22 + s.rx * 3).toFixed(1)}%`);
         c.el.style.visibility = s.o < 0.01 ? "hidden" : "visible";
