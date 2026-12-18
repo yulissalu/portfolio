@@ -375,7 +375,8 @@ void main(){
       const ratio = it.w && it.h ? it.w / it.h : 1.3;
       const c = { el: fig, img, it, i, ratio, s: null, hover: 0 };
       const onLoad = () => {
-        if (!it.w) { c.ratio = img.naturalWidth / img.naturalHeight || 1.3; layout(); }
+        // (deferred: a cached image can report loaded before the stack is set up)
+        if (!it.w) { c.ratio = img.naturalWidth / img.naturalHeight || 1.3; requestAnimationFrame(() => layout()); }
         const bake = getBaker();
         if (!bake) return;
         // print the glass one work at a time, between frames

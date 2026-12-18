@@ -385,7 +385,8 @@ void main(){
       const ratio = it.w && it.h ? it.w / it.h : 1.3;
       const c = { el: fig, img, it, i, ratio, s: null, hover: 0 };
       const onLoad = () => {
-        if (!it.w) { c.ratio = img.naturalWidth / img.naturalHeight || 1.3; layout(); }
+        // (deferred: a cached image can report loaded before the stack is set up)
+        if (!it.w) { c.ratio = img.naturalWidth / img.naturalHeight || 1.3; requestAnimationFrame(() => layout()); }
         const bake = getBaker();
         if (!bake) return;
         // print the glass one work at a time, between frames
@@ -811,15 +812,22 @@ export default function PlaygroundStack() {
                 return { src, title, medium: MEDIUM[title.toLowerCase()] || "", w: 0, h: 0, el: textEl }
             }).filter(Boolean)
             if (items.length < 2) { if (tries++ < 30) timer = setTimeout(find, 250); return }
-            section = list.closest('[data-framer-name="archive-section"]') || list
-            section.style.display = "none"
             const lenis = window.lenis && typeof window.lenis.scrollTo === "function" ? window.lenis : null
+            try {
             stack = window.createPlaygroundStack(ref.current, items, {
                 font: getComputedStyle(items[0].el).fontFamily,
                 colorEl: items[0].el,
                 scrollTo: (y, now) => (lenis ? lenis.scrollTo(y, { immediate: !!now, force: true }) : window.scrollTo(0, y)),
                 lock: (on) => { if (lenis) (on ? lenis.stop() : lenis.start()); document.documentElement.style.overflow = on ? "hidden" : "" },
             })
+            } catch (e) {
+                // never leave a blank page: keep the original list if the stack can't start
+                console.error("PlaygroundStack", e)
+                return
+            }
+            // only hide the original list once the stack is up
+            section = list.closest('[data-framer-name="archive-section"]') || list
+            section.style.display = "none"
         }
         find()
         return () => { clearTimeout(timer); if (stack) stack.destroy(); if (section) section.style.display = "" }
