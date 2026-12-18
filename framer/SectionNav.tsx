@@ -201,7 +201,7 @@ export default function SectionNav() {
                         let k = i - 1; while (k >= 0 && isEmpty(kids[k])) k--
                         const next = kids[j], prev = kids[k]
                         const firstOfRun = !(i > 0 && isEmpty(kids[i - 1]))
-                        if (next && next.tagName === "H4") el.classList.add("snav-gap")
+                        if (!next || next.tagName === "H4") el.classList.add("snav-gap")   // before a heading, or trailing at the end
                         else if (prev && prev.tagName === "H4" && next && !isMedia(next)) el.classList.add("snav-gap")
                         else if (!firstOfRun) el.classList.add("snav-gap")   // keep one spacer, drop the extras
                     })
