@@ -201,12 +201,15 @@ void main(){
   vec2 q = (px - rect.xy) / size;
   float de = min(min(px.x - rect.x, rect.z - px.x), min(px.y - rect.y, rect.w - px.y));   // px from the edge
   float edge = exp(-max(de, 0.) / (S * .03));
+  // radial falloff from the middle of the slab: frostier and more see-through toward the edges
+  float rad = length((q - .5) * 2.) / 1.4142;
+  float fade = smoothstep(.3, 1.05, rad);
   // refraction: a faint sandblasted undulation, and lensing into the bevel
   vec2 warp = (vec2(fbm(q * 3.1 + seed), fbm(q * 3.1 + seed + 9.1)) - .5) * .005;
   warp += (q - .5) * -edge * .018;
   vec3 sharp = tex(q + warp);
   // satin frost: a small stochastic diffusion, dispersing only near the edges
-  float r0 = (.0016 + .0012 * fbm(q * 6. + seed * 1.7));
+  float r0 = (.0016 + .0012 * fbm(q * 6. + seed * 1.7)) * (1. + fade * 2.4);
   float ca = edge * .004;
   vec3 diff = vec3(0.);
   for (int i = 0; i < 14; i++) {
@@ -217,7 +220,7 @@ void main(){
     diff += vec3(tex(u + d * ca).r, tex(u).g, tex(u - d * ca).b);
   }
   diff /= 14.;
-  vec3 col = mix(sharp, diff, .6);
+  vec3 col = mix(sharp, diff, .6 + .35 * fade);
   // keep colour and depth: restore the saturation and contrast the diffusion softens
   float L = lum(col);
   col = mix(vec3(L), col, 1.1);
@@ -227,26 +230,28 @@ void main(){
   // restrained bloom: bright, saturated areas scatter their own colour
   vec3 bl = vec3(0.); float bw = 0.;
   for (int i = 0; i < 12; i++) {
-    float fi = float(i); float a = fi * 2.39996; float r = .012 + .04 * sqrt(fi / 12.);
+    float fi = float(i); float a = fi * 2.39996; float r = .014 + .055 * sqrt(fi / 12.);
     vec3 c = tex(q + vec2(cos(a), sin(a)) * r * asp); float w = glow(c);
     bl += c * w; bw += w;
   }
   bl /= 12.;
-  col = 1. - (1. - col) * (1. - bl * .22);   // screen, so blacks stay black
+  vec3 halo = bl * mix(vec3(1.), vec3(1., .82, .7), .35);   // light scattering in the glass, a little warm
+  col = 1. - (1. - col) * (1. - halo * .34);   // screen, so blacks stay black
   // polished bevel: the work's own colour, brightened, in a thin band on the edge;
   // a faint seam where the bevel meets the face
   float bevel = smoothstep(3.2, .4, de);
   col = mix(col, clamp(col * 1.35 + .05, 0., 1.), bevel * .75);
   col *= 1. - .07 * smoothstep(1.5, 0., abs(de - 4.));
   // translucency: lights let a little more through than darks
-  float alpha = .9 + .08 * (1. - lum(col));
+  float alpha = (.92 + .06 * (1. - lum(col))) * (1. - .42 * fade);
+  alpha = max(alpha, bevel * .85);   // the polished edge stays crisp
   // outside the slab: only the scattered light of bright, saturated colours near the edge
   vec2 qc = clamp(q, 0., 1.);
   vec3 near = vec3(0.); float nw = 0.;
   for (int i = 0; i < 8; i++) { float a = float(i) * .785; vec3 c = tex(qc + vec2(cos(a), sin(a)) * .02); near += c; nw += glow(c); }
   near /= 8.; nw /= 8.;
-  float spill = exp(-max(-de, 0.) / (S * .016)) * nw * .26;
-  gl_FragColor = de >= 0. ? vec4(clamp(col, 0., 1.), alpha) : vec4(near, spill);
+  float spill = exp(-max(-de, 0.) / (S * .022)) * nw * .36;
+  gl_FragColor = de >= 0. ? vec4(clamp(col, 0., 1.), alpha) : vec4(near * mix(vec3(1.), vec3(1., .85, .75), .3), spill);
 }`;
   let baker = null;
   function getBaker() {
