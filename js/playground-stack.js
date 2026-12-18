@@ -126,6 +126,19 @@
 .pgs-rail button.is-active .n, .pgs-rail button:hover .n { transform: scale(1.2); opacity: 1; }
 .pgs-rail button.is-active .t, .pgs-rail button:hover .t { transform: scale(1.2); }
 @media (max-width: 1199.98px) { .pgs-rail { display: none; } }   /* like the section nav: desktop only */
+/* smaller screens: the work you're on, in the list's style, bottom left */
+.pgs-now { display: none; pointer-events: auto; align-items: center; gap: 10px; font-size: 15px; line-height: 1; color: var(--pgs-fg);
+  text-shadow: 0 0 3px var(--pgs-bg), 0 0 10px var(--pgs-bg), 0 0 18px var(--pgs-bg); cursor: pointer; }
+.pgs-now .n { font-variant-numeric: tabular-nums; font-size: 18px; }
+.pgs-now .t { font-size: 18px; max-width: calc(100vw - 140px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pgs-now .c { color: var(--pgs-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+@media (max-width: 1199.98px) { .pgs-now { display: flex; } }
+@media (max-width: 634.98px), (max-width: 1199.98px) and (max-aspect-ratio: 10/11) {
+  .pgs .pgs-info { top: auto; bottom: calc(var(--pgs-pad) + 52px); transform: translateY(12px); width: calc(100vw - var(--pgs-pad) * 2); }
+  .pgs.is-info .pgs-info { transform: none; }
+  .pgs .pgs-info h4 { margin-bottom: 8px; }
+}
+.pgs.is-detail .pgs-sticky { touch-action: none; }   /* swipes go to the gallery, not the page */
 
 /* The site's cursor ring (same spring, offset and look as on the other
    pages); over a work it opens into a pill with the work's title. */
@@ -374,7 +387,10 @@ void main(){
     const titleTag = el("span", "pgs-text pgs-title", "");
     leftDetail.append(backBtn, titleTag);
     const leftWrap = el("div", "pgs-row"); leftWrap.style.position = "relative";
-    leftWrap.append(leftDetail);
+    const nowEl = el("div", "pgs-set pgs-now", '<span class="n"></span><span class="t"></span><span class="c"></span>');
+    nowEl.setAttribute("role", "button"); nowEl.setAttribute("tabindex", "0");
+    nowEl.addEventListener("click", () => { const r = Math.round(p); if (mode === "stack" && visible[r]) openDetail(r); });
+    leftWrap.append(nowEl, leftDetail);
     leftDetail.style.position = "absolute"; leftDetail.style.left = "0"; leftDetail.style.bottom = "0";
     left.appendChild(leftWrap);
 
@@ -406,6 +422,7 @@ void main(){
     right.appendChild(rightWrap);
 
     const hint = el("span", "pgs-text pgs-hint", "Scroll to browse");
+    if (window.matchMedia("(pointer: coarse)").matches) hint.textContent = "Swipe to browse";
     const info = el("div", "pgs-info", "<h4></h4><dl><dt>Medium</dt><dd data-k=\"medium\"></dd><dt>Work</dt><dd data-k=\"n\"></dd></dl>");
     ui.append(worksRail, left, right, hint, info);
     // the site's cursor ring (desktop pointers only, like the rest of the site)
@@ -437,9 +454,9 @@ void main(){
       pad = W < 635 ? 16 : W < 1200 ? 32 : 64;
       root.style.setProperty("--pgs-pad", pad + "px");
       const portrait = H > W * 1.1;
-      cardH = portrait ? Math.min(W * 0.56, H * 0.32) : Math.min(H * 0.5, W * 0.3);
+      cardH = portrait ? Math.min(W * 0.74, H * 0.36) : Math.min(H * 0.5, W * 0.3);
       // page height: one screen plus a stretch of scroll per work
-      step = portrait ? H * 0.32 : H * 0.36;
+      step = portrait ? H * 0.42 : H * 0.36;
       root.style.height = `${H + Math.max(0, visible.length - 1) * step}px`;
       wake();
     }
@@ -450,27 +467,28 @@ void main(){
       const portrait = H > W * 1.1;
       const w = cardH * c.ratio;
       // fit odd ratios: very wide works get a little shorter
-      const k = Math.min(1, (cardH * 1.55) / w);
-      const sx = portrait ? W * 0.1 : W * 0.085, sy = portrait ? H * 0.075 : H * 0.085, sz = cardH * 0.5;
-      const ox = portrait ? -W * 0.04 : -W * 0.14, oy = portrait ? H * 0.14 : H * 0.15;
+      let k = Math.min(1, (cardH * 1.55) / w);
+      if (portrait) k = Math.min(k, (W * 0.8) / w);   // wide works stay on a narrow screen
+      const sx = portrait ? W * 0.07 : W * 0.085, sy = portrait ? H * 0.065 : H * 0.085, sz = cardH * (portrait ? 0.62 : 0.5);
+      const ox = portrait ? -W * 0.06 : -W * 0.14, oy = portrait ? H * 0.12 : H * 0.15;
       const fogFar = clamp((d - 4) / 8, 0, 0.65);
       const gone = clamp(-d - 0.6, 0, 1);              // planes you've walked past slide away
       return {
         x: ox + d * sx - gone * W * 0.25, y: oy - d * sy + gone * H * 0.2, z: -d * sz + gone * 300,
-        ry: portrait ? -15 : -20, rx: 3, s: k,
-        fog: Math.max(fogFar, d < 0 ? clamp(-d * 0.2, 0, 0.7) : 0), o: 1 - clamp(-d - 1.1, 0, 1),
+        ry: portrait ? -12 : -20, rx: 3, s: k,
+        fog: Math.max(fogFar, d < 0 ? clamp(-d * 0.2, 0, 0.7) : 0), o: 1 - clamp(-d - (portrait ? 0.7 : 1.1), 0, 1),
       };
     }
 
     function detailPose(e, c) {
       const portrait = H > W * 1.1;
-      const boxW = portrait ? W - pad * 2 : W * 0.66, boxH = portrait ? H * 0.62 : H * 0.7;
+      const boxW = portrait ? W - pad * 2 : W * 0.66, boxH = portrait ? H * 0.58 : H * 0.7;
       const w = cardH * c.ratio, h = cardH;
       const s = Math.min(boxW / w, boxH / h);
       const ae = Math.abs(e);
       const gap = portrait ? W * 1.02 : W * 0.62;
       return {
-        x: Math.sign(e) * Math.pow(ae, 0.85) * gap, y: portrait ? -H * 0.03 : -H * 0.02, z: -ae * 320,
+        x: Math.sign(e) * Math.pow(ae, 0.85) * gap, y: portrait ? -H * 0.06 : -H * 0.02, z: -ae * 320,
         ry: clamp(e, -1.4, 1.4) * -34, rx: 0, s,
         fog: clamp(ae - 0.15, 0, 0.9) * 0.3, o: clamp(1.6 - ae, 0, 1),
       };
@@ -544,6 +562,11 @@ void main(){
       }
       // rails follow the work you're on
       const at = mode === "detail" ? visible[current] : visible[Math.round(p)];
+      if (at !== railAt && at) {
+        nowEl.querySelector(".n").textContent = pad2(cards.indexOf(at) + 1);
+        nowEl.querySelector(".t").textContent = at.it.title;
+        nowEl.querySelector(".c").textContent = `/ ${pad2(cards.length)}`;
+      }
       if (at !== railAt) { railAt = at; workBtns.forEach((b, i) => { const on = cards[i] === at; b.classList.toggle("is-active", on); if (on) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); }); }
       if (moving) wake();
     }
@@ -619,7 +642,7 @@ void main(){
     // ---- Detail
     function setDetailUI(on) {
       root.classList.toggle("is-detail", on);
-      leftDetail.classList.toggle("is-off", !on);
+      leftDetail.classList.toggle("is-off", !on); nowEl.classList.toggle("is-off", on);
       detailSet.classList.toggle("is-off", !on);
       hint.classList.toggle("is-off", on || interacted);
       setRing("");
