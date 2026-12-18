@@ -242,7 +242,7 @@ void main(){
   for (int i = 0; i < 10; i++) { float fi = float(i); float a = fi * 2.39996 + 1.1; float r = .02 + .035 * sqrt(fi / 10.);
     soft += tex(q + warp + vec2(cos(a), sin(a)) * r * asp); }
   soft /= 10.;
-  col = 1. - (1. - col) * (1. - soft * smoothstep(.25, .9, lum(soft)) * .22);
+  col = 1. - (1. - col) * (1. - soft * smoothstep(.25, .9, lum(soft)) * .17);
   // polished bevel: the work's own colour, brightened, in a thin band on the edge;
   // a faint seam where the bevel meets the face
   float bevel = smoothstep(3.2, .4, de);
@@ -506,12 +506,12 @@ void main(){
       const k = Math.min(1, (cardH * 1.55) / w);
       const sx = portrait ? W * 0.1 : W * 0.085, sy = portrait ? H * 0.075 : H * 0.085, sz = cardH * 0.5;
       const ox = portrait ? -W * 0.04 : -W * 0.14, oy = portrait ? H * 0.14 : H * 0.15;
-      const fogFar = clamp((d - 3) / 6, 0, 0.92);
+      const fogFar = clamp((d - 3.5) / 7, 0, 0.8);
       const gone = clamp(-d - 0.6, 0, 1);              // planes you've walked past slide away
       return {
         x: ox + d * sx - gone * W * 0.25, y: oy - d * sy + gone * H * 0.2, z: -d * sz + gone * 300,
         ry: portrait ? -15 : -20, rx: 3, s: k,
-        fog: Math.max(fogFar, d < 0 ? clamp(-d * 0.35, 0, 1) : 0), o: 1 - clamp(-d - 1.1, 0, 1),
+        fog: Math.max(fogFar, d < 0 ? clamp(-d * 0.25, 0, 0.85) : 0), o: 1 - clamp(-d - 1.1, 0, 1),
       };
     }
 
@@ -525,7 +525,7 @@ void main(){
       return {
         x: Math.sign(e) * Math.pow(ae, 0.85) * gap, y: portrait ? -H * 0.03 : -H * 0.02, z: -ae * 320,
         ry: clamp(e, -1.4, 1.4) * -34, rx: 0, s,
-        fog: clamp(ae - 0.15, 0, 0.9) * 0.55, o: clamp(1.6 - ae, 0, 1),
+        fog: clamp(ae - 0.15, 0, 0.9) * 0.4, o: clamp(1.6 - ae, 0, 1),
       };
     }
 
@@ -564,7 +564,7 @@ void main(){
           goal = stackPose(r - p, c);
           c.hover = lerp(c.hover, hovered === c ? 1 : 0, quick);
           goal.y -= c.hover * cardH * 0.08; goal.z += c.hover * 40;
-          if (hovered && hovered !== c) goal.fog = Math.min(1, goal.fog + 0.12);
+          if (hovered && hovered !== c) goal.fog = Math.min(1, goal.fog + 0.08);
         }
         goal.clear = mode === "detail" ? (r === current ? 1 : 0) : (r === undefined ? 0 : c.hover);
         if (!c.s) c.s = { ...goal };
