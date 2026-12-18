@@ -10,8 +10,10 @@ import { RenderTarget } from "framer"
 // A small list of section numbers and brief labels slides in on the left side
 // once you reach the first section, and slides back out after the last one.
 // It sits in its own column beside the case study (the case study gets a wider
-// left margin on desktop), so it never covers content. A soft pill marks the
-// section you're reading and glides between sections as you scroll; clicking a
+// left margin on desktop), so it never covers content. A soft liquid pill marks
+// the section you're reading: as you scroll it flows to the next section like a
+// drop of honey (a leading drop pulls ahead, the rest follows and they merge
+// back together, with the same easing as the home-page pill gradients); clicking a
 // section glides there with the site's own smooth scroll (Lenis), using the
 // same expo-out easing.
 // Shared by the GitHub site (js/section-nav.js) and Framer (SectionNav.tsx).
@@ -33,10 +35,11 @@ import { RenderTarget } from "framer"
 .snav button:hover, .snav button.is-active { color: var(--snav-fg); }
 .snav button:focus-visible { outline: 1px solid var(--snav-fg); outline-offset: 1px; }
 .snav .snav-num { font-variant-numeric: tabular-nums; min-width: 1.3em; opacity: .7; }
-.snav-pill { position: absolute; left: 0; top: 0; height: 32px; border-radius: 16px; background: var(--snav-pill);
-  opacity: 0; transition: transform .6s ${EASE}, width .6s ${EASE}, opacity .4s ${EASE}; }
-.snav-pill.is-on { opacity: 1; }
-@media (prefers-reduced-motion: reduce) { .snav, .snav *, .snav-pill { transition: none !important; } }
+.snav-goo { position: absolute; inset: -12px; filter: url(#snav-goo); opacity: 0; transition: opacity .4s ${EASE}; pointer-events: none; }
+.snav-goo.is-on { opacity: .07; }   /* same tint as before; drops are solid so the goo threshold works */
+.snav-drop { position: absolute; left: 12px; top: 12px; height: 32px; border-radius: 16px; background: var(--snav-fg);
+  transform-origin: 0 50%; will-change: transform, width; }
+@media (prefers-reduced-motion: reduce) { .snav, .snav *, .snav-goo { transition: none !important; } }
 `;
   // Brief labels for the known case-study sections (fallback: the first words of the title).
   const LABELS = {
@@ -90,9 +93,25 @@ import { RenderTarget } from "framer"
     const font = getComputedStyle(items[0].el);
     nav.style.fontFamily = font.fontFamily;
     const ol = document.createElement("ol");
-    const pill = document.createElement("div");
-    pill.className = "snav-pill";
-    ol.appendChild(pill);
+    // Liquid pill: two drops eased at different speeds under a "goo" filter
+    // (blur + alpha threshold), so they stretch, pinch apart on long moves
+    // and merge back like a drop of honey.
+    if (!document.getElementById("snav-goo")) {
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("aria-hidden", "true");
+      svg.style.cssText = "position:absolute;width:0;height:0;overflow:hidden";
+      svg.innerHTML = `<filter id="snav-goo" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
+        <feGaussianBlur in="SourceGraphic" stdDeviation="6" result="b"/>
+        <feColorMatrix in="b" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9" result="g"/>
+        <feComposite in="SourceGraphic" in2="g" operator="atop"/></filter>`;
+      document.body.appendChild(svg);
+    }
+    const goo = document.createElement("div");
+    goo.className = "snav-goo";
+    const lead = document.createElement("div"), tail = document.createElement("div");
+    lead.className = tail.className = "snav-drop";
+    goo.append(tail, lead);
+    ol.appendChild(goo);
     const buttons = items.map((it) => {
       const li = document.createElement("li");
       const b = document.createElement("button");
@@ -120,6 +139,35 @@ import { RenderTarget } from "framer"
     applyColors();
     const colorTimer = setInterval(applyColors, 1000);
 
+    // Honey easing, the same per-frame rates as the home-page pill fluid
+    // (cursor 0.08): the leading drop at 0.08, the trailing drop at 0.045.
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const L = { y: 0, w: 0 }, T = { y: 0, w: 0 }, goal = { y: 0, w: 0 };
+    let raf = 0, last = 0, placed = false;
+    const draw = () => {
+      for (const [d, s] of [[lead, L], [tail, T]]) {
+        const gap = Math.abs(L.y - T.y);
+        // the drops thin a little while they're apart, like a stretched drop
+        const sc = Math.max(0.72, 1 - gap / 260);
+        d.style.width = `${s.w}px`;
+        d.style.transform = `translateY(${s.y}px) scaleY(${sc})`;
+      }
+    };
+    const tick = (now) => {
+      const dt = Math.min(48, last ? now - last : 16.7) / 16.7;
+      last = now;
+      const ease = (s, r) => { const k = 1 - Math.pow(1 - r, dt); s.y += (goal.y - s.y) * k; s.w += (goal.w - s.w) * k; };
+      ease(L, 0.08); ease(T, 0.045);
+      draw();
+      if (Math.abs(goal.y - T.y) + Math.abs(goal.w - T.w) + Math.abs(goal.y - L.y) > 0.2) raf = requestAnimationFrame(tick);
+      else { L.y = T.y = goal.y; L.w = T.w = goal.w; draw(); raf = 0; }
+    };
+    const moveTo = (y, w) => {
+      goal.y = y; goal.w = w;
+      if (!placed || reduced.matches) { placed = true; L.y = T.y = y; L.w = T.w = w; draw(); return; }
+      if (!raf) { last = 0; raf = requestAnimationFrame(tick); }
+    };
+
     let active = -2, shown = null, queued = false;
     const update = () => {
       queued = false;
@@ -134,11 +182,8 @@ import { RenderTarget } from "framer"
       if (idx !== active) {
         active = idx;
         buttons.forEach((b, i) => { b.classList.toggle("is-active", i === idx); if (i === idx) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); });
-        pill.classList.toggle("is-on", idx >= 0);
-        if (idx >= 0) {
-          pill.style.transform = `translateY(${buttons[idx].parentElement.offsetTop}px)`;
-          pill.style.width = `${buttons[idx].offsetWidth}px`;
-        }
+        goo.classList.toggle("is-on", idx >= 0);
+        if (idx >= 0) moveTo(buttons[idx].parentElement.offsetTop, buttons[idx].offsetWidth);
       }
     };
     const onScroll = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
@@ -150,6 +195,7 @@ import { RenderTarget } from "framer"
         window.removeEventListener("scroll", onScroll);
         window.removeEventListener("resize", onScroll);
         clearInterval(colorTimer);
+        cancelAnimationFrame(raf);
         nav.remove();
       },
     };
@@ -173,7 +219,6 @@ import { RenderTarget } from "framer"
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
   }
 })(typeof window !== "undefined" ? window : globalThis);
-
 
 export default function SectionNav() {
     useEffect(() => {
