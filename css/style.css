@@ -697,7 +697,7 @@ html.lenis, html.lenis body { height: auto; }
 .case-study { display: flex; flex-direction: column; }
 .cs-intro, .cs-section { padding: 90px 64px 0; }
 .case-study > :last-child { padding-bottom: 90px; }
-@media (max-width: 470.98px) { .case-study > :last-child { padding-bottom: 53px; } }  /* phone spacing */
+@media (max-width: 470.98px) { .case-study > :last-child { padding-bottom: 29px; } }  /* phone spacing: section gap matches Home */
 .cs-heading { grid-column: span 2; display: flex; flex-direction: column; gap: 10px; }
 @media (max-width: 470.98px) { .cs-heading { gap: 7px; } }  /* phone spacing */
 .cs-heading h2 { user-select: none; }
@@ -1103,7 +1103,7 @@ html.lenis, html.lenis body { height: auto; }
 @media (max-width: 634.98px) { .hero-images-row { gap: 4px; } }  /* phone spacing */
 @media (max-width: 634.98px) { .information { padding: 18px 16px 0; } }  /* phone spacing */
 @media (max-width: 634.98px) { .information .info-date { padding: 7px 0; } }  /* phone spacing */
-@media (max-width: 634.98px) { .project-about { gap: 7px; padding: 18px 16px 53px; } }  /* phone spacing */
+@media (max-width: 634.98px) { .project-about { gap: 7px; padding: 18px 16px 29px; } }  /* phone spacing: section gap matches Home */
 @media (max-width: 634.98px) { .project-about .about-heading { padding: 0 30px 9px 0; } }  /* phone spacing */
 @media (max-width: 634.98px) { .project-grid.app-clips { row-gap: 14px; } }  /* phone spacing */
 @media (max-width: 634.98px) { .back-next { padding: 18px 16px; } }  /* phone spacing */
