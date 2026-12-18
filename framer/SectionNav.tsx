@@ -188,10 +188,22 @@ export default function SectionNav() {
             if (items.length >= 3) {
                 // Phones: the empty paragraphs between case-study blocks each add a full
                 // paragraph gap; hide them so section spacing matches Home.
+                // Only spacers before a heading, or between a heading and its text, go;
+                // one spacer always stays before an image so text never touches it.
                 const text = items[0].el.parentElement
                 if (text) {
-                    text.querySelectorAll("p").forEach((el) => {
-                        if (!el.textContent.trim() && !el.querySelector("img, video, iframe, svg")) el.classList.add("snav-gap")
+                    const kids = [...text.children]
+                    const isMedia = (el) => /^(IMG|VIDEO|IFRAME|FIGURE|DIV|PICTURE)$/.test(el.tagName) || !!el.querySelector("img, video, iframe, svg")
+                    const isEmpty = (el) => el.tagName === "P" && !el.textContent.trim() && !isMedia(el)
+                    kids.forEach((el, i) => {
+                        if (!isEmpty(el)) return
+                        let j = i + 1; while (j < kids.length && isEmpty(kids[j])) j++
+                        let k = i - 1; while (k >= 0 && isEmpty(kids[k])) k--
+                        const next = kids[j], prev = kids[k]
+                        const firstOfRun = !(i > 0 && isEmpty(kids[i - 1]))
+                        if (next && next.tagName === "H4") el.classList.add("snav-gap")
+                        else if (prev && prev.tagName === "H4" && next && !isMedia(next)) el.classList.add("snav-gap")
+                        else if (!firstOfRun) el.classList.add("snav-gap")   // keep one spacer, drop the extras
                     })
                 }
                 // Give the case study a left column for the nav on desktop, so it never covers text.
