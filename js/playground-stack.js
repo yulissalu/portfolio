@@ -14,69 +14,94 @@
 // (framer/PlaygroundStack.tsx).
 (function (root) {
   const EASE = "cubic-bezier(0.16, 1, 0.3, 1)";
+  // The controls follow the rest of the site: outlined pills like the footer
+  // links, round outlined icon buttons like the project pages, muted
+  // uppercase text like the navigation, and small outlined tags.
   const CSS = `
-.pgs { position: relative; --pgs-glass: color-mix(in srgb, var(--pgs-bg) 58%, transparent);
-  --pgs-line: color-mix(in srgb, var(--pgs-fg) 9%, transparent); --pgs-muted: color-mix(in srgb, var(--pgs-fg) 45%, transparent); }
+.pgs { position: relative; --pgs-h3: 20px;
+  --pgs-muted: color-mix(in srgb, var(--pgs-fg) 44%, var(--pgs-bg)); --pgs-icon: color-mix(in srgb, var(--pgs-fg) 37%, var(--pgs-bg));
+  --pgs-veil: color-mix(in srgb, var(--pgs-bg) 72%, transparent); }
+@media (max-width: 1148px) { .pgs { --pgs-h3: 15px; } }
 .pgs-sticky { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
 .pgs-scene { position: absolute; inset: 0; perspective: 1500px; perspective-origin: 50% 45%; }
+
+/* Works: frosted glass panes. A little of what's behind shows through,
+   blurred; the one you hover or open turns clear. */
 .pgs-card { position: absolute; left: 50%; top: 50%; margin: 0; cursor: pointer; transform-style: flat;
   backface-visibility: hidden; will-change: transform, opacity; -webkit-tap-highlight-color: transparent;
-  outline: 1px solid transparent; /* smoother edges on tilted planes */ }
+  outline: 1px solid transparent; /* smoother edges on tilted planes */
+  background: color-mix(in srgb, var(--pgs-bg) 22%, transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(1.25); backdrop-filter: blur(16px) saturate(1.25); }
 .pgs-card img { display: block; width: 100%; height: 100%; object-fit: cover; user-select: none; -webkit-user-drag: none;
-  transition: filter .9s ${EASE}; }
+  opacity: calc(0.8 + 0.2 * var(--clear, 0)); transition: filter .9s ${EASE}; }
+.pgs-card::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: calc(1 - var(--clear, 0));
+  background: linear-gradient(115deg, transparent 35%, color-mix(in srgb, var(--pgs-bg) 38%, transparent) 100%),
+    linear-gradient(180deg, color-mix(in srgb, #fff 14%, transparent), transparent 40%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, #fff 32%, transparent); }
 .pgs-card::after { content: ""; position: absolute; inset: 0; background: var(--pgs-bg); opacity: var(--fog, 0); pointer-events: none; }
 .pgs.is-detail .pgs-card { cursor: default; }
 .pgs.is-detail .pgs-card.is-side { cursor: pointer; }
 .pgs.is-info .pgs-card.is-current img { filter: blur(26px) saturate(.6); }
 
 .pgs-ui { position: absolute; inset: 0; pointer-events: none; font-family: var(--pgs-font); color: var(--pgs-fg); }
-.pgs-bar { position: absolute; bottom: var(--pgs-pad); display: flex; gap: 6px; align-items: flex-end; }
+.pgs-bar { position: absolute; bottom: var(--pgs-pad); display: flex; gap: 8px; align-items: flex-end; }
 .pgs-bar.left { left: var(--pgs-pad); }
 .pgs-bar.right { right: var(--pgs-pad); flex-direction: column; align-items: flex-end; }
-.pgs-row { display: flex; gap: 6px; align-items: center; }
-.pgs-glass { pointer-events: auto; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px;
-  border-radius: 17px; background: var(--pgs-glass); color: var(--pgs-fg);
-  -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6);
-  box-shadow: inset 0 0 0 1px var(--pgs-line), inset 0 1px 0 color-mix(in srgb, #fff 45%, transparent);
-  font: inherit; font-size: 13px; letter-spacing: .02em; text-transform: uppercase; white-space: nowrap; border: 0; cursor: pointer;
-  transition: background .5s ${EASE}, color .5s ${EASE}, opacity .6s ${EASE}, transform .8s ${EASE}; }
-.pgs-glass:hover { background: color-mix(in srgb, var(--pgs-bg) 80%, transparent); }
-.pgs-glass:focus-visible { outline: 1px solid var(--pgs-fg); outline-offset: 2px; }
-.pgs-glass sup { font-size: 9px; color: var(--pgs-muted); margin-left: 1px; transform: translateY(-3px); }
-.pgs-chip { color: var(--pgs-muted); }
-.pgs-chip.is-on { color: var(--pgs-fg); background: color-mix(in srgb, var(--pgs-bg) 88%, transparent); }
-.pgs-icon { width: 34px; padding: 0; justify-content: center; }
-.pgs-icon svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 1.3; }
-.pgs-count { font-variant-numeric: tabular-nums; cursor: default; }
-.pgs-count:hover { background: var(--pgs-glass); }
-.pgs-set { display: flex; gap: 6px; transition: opacity .6s ${EASE}, transform .9s ${EASE}; }
+.pgs-row { display: flex; gap: 8px; align-items: center; }
+
+/* Outlined pill, like the footer's Email / LinkedIn / Resume */
+.pgs-pill { pointer-events: auto; display: inline-flex; align-items: center; padding: 8px 18.4px 9px; border-radius: 13px;
+  font: inherit; font-size: var(--pgs-h3); line-height: 1.2; color: var(--pgs-muted); white-space: nowrap; border: 0; cursor: pointer;
+  background: var(--pgs-veil); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  box-shadow: inset 0 0 0 1px var(--pgs-muted); transition: color .4s ${EASE}, box-shadow .4s ${EASE}, opacity .6s ${EASE}, transform .8s ${EASE}; }
+.pgs-pill:hover, .pgs-pill.is-on { color: var(--pgs-fg); box-shadow: inset 0 0 0 1px var(--pgs-fg); }
+.pgs-pill sup { font-size: .55em; margin-left: 3px; color: var(--pgs-muted); transform: translateY(-.35em); }
+@media (max-width: 634.98px) { .pgs-pill { padding: 6px 15px 7px; } }
+
+/* Round outlined icon button, like the project pages */
+.pgs-icon { pointer-events: auto; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0;
+  border-radius: 26px; border: 0; cursor: pointer; color: var(--pgs-fg); background: var(--pgs-veil);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: inset 0 0 0 1px var(--pgs-icon);
+  transition: box-shadow .4s ${EASE}, opacity .6s ${EASE}; }
+.pgs-icon:hover { box-shadow: inset 0 0 0 1px var(--pgs-fg); }
+.pgs-icon svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 1.2; }
+@media (max-width: 634.98px) { .pgs-icon { width: 34px; height: 34px; } }
+.pgs-pill:focus-visible, .pgs-icon:focus-visible { outline: 1px solid var(--pgs-fg); outline-offset: 2px; }
+
+/* Plain text, like the navigation (BACK TO HOME) */
+.pgs-text { pointer-events: auto; font-size: var(--pgs-h3); line-height: 1.2; text-transform: uppercase; color: var(--pgs-muted); white-space: nowrap; }
+.pgs-title { color: var(--pgs-fg); text-transform: none; display: block; max-width: 40vw; overflow: hidden; text-overflow: ellipsis; }
+.pgs-count { font-variant-numeric: tabular-nums; margin: 0 6px; }
+
+.pgs-set { display: flex; gap: 8px; align-items: center; transition: opacity .6s ${EASE}, transform .9s ${EASE}; }
 .pgs-set.is-off { opacity: 0; transform: translateY(14px); pointer-events: none; }
 .pgs-set.is-off > * { pointer-events: none; }
 .pgs-filters { flex-direction: column; align-items: flex-end; }
 
-.pgs-label { position: absolute; left: 0; top: 0; pointer-events: none; height: 26px; padding: 0 10px; font-size: 11px;
-  opacity: 0; transform: translate(-50%, 18px) scale(.9); transition: opacity .4s ${EASE}, transform .6s ${EASE}; }
+/* Small outlined tag, like the case-study tags */
+.pgs-label { position: absolute; left: 0; top: 0; pointer-events: none; font-size: 12px; letter-spacing: .04em; text-transform: uppercase;
+  padding: 3px 8px; border-radius: 99px; white-space: nowrap; background: var(--pgs-veil); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  box-shadow: inset 0 0 0 1px rgba(127,127,127,.4);
+  opacity: 0; transform: translate(-50%, 18px) scale(.94); transition: opacity .4s ${EASE}, transform .6s ${EASE}; }
 .pgs-label.is-on { opacity: 1; transform: translate(-50%, 22px) scale(1); }
 
-.pgs-info { position: absolute; left: var(--pgs-pad); top: 50%; width: min(300px, 70vw); transform: translateY(calc(-50% + 16px));
+.pgs-info { position: absolute; left: var(--pgs-pad); top: 50%; width: min(320px, 70vw); transform: translateY(calc(-50% + 16px));
   opacity: 0; pointer-events: none; transition: opacity .6s ${EASE}, transform .9s ${EASE}; }
 .pgs.is-info .pgs-info { opacity: 1; transform: translateY(-50%); }
-.pgs-info h4 { margin: 0 0 14px; font-size: 20px; font-weight: 400; line-height: 1.2; }
-.pgs-info dl { margin: 0; display: grid; grid-template-columns: 76px 1fr; row-gap: 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .02em; }
+.pgs-info h4 { margin: 0 0 16px; font-size: var(--pgs-h3); font-weight: 400; line-height: 1.2; }
+.pgs-info dl { margin: 0; display: grid; grid-template-columns: 90px 1fr; row-gap: 6px; font-size: 15px; line-height: 1.2; text-transform: uppercase; }
 .pgs-info dt { color: var(--pgs-muted); }
 .pgs-info dd { margin: 0; }
 
-.pgs-hint { position: absolute; left: 50%; bottom: var(--pgs-pad); transform: translateX(-50%); font-size: 11px; height: 26px;
-  pointer-events: none; color: var(--pgs-muted); transition: opacity .8s ${EASE}; }
+.pgs-hint { position: absolute; left: 50%; bottom: var(--pgs-pad); transform: translateX(-50%); pointer-events: none; font-size: 15px; line-height: 40px;
+  transition: opacity .8s ${EASE}; }
 .pgs-hint.is-off { opacity: 0; }
-.pgs-title { display: block; line-height: 34px; max-width: 40vw; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 634.98px) {
   .pgs-hint, .pgs-step { display: none; }   /* phones: swipe between works */
-  .pgs-title { max-width: calc(100vw - 230px); }
+  .pgs-title { max-width: calc(100vw - 220px); }
 }
 @media (prefers-reduced-motion: reduce) { .pgs *, .pgs { transition-duration: .01s !important; } }
 `;
-
   const ICONS = {
     close: '<svg viewBox="0 0 14 14"><path d="M2 2l10 10M12 2L2 12"/></svg>',
     back: '<svg viewBox="0 0 14 14"><path d="M8.5 2.5L4 7l4.5 4.5"/></svg>',
@@ -134,15 +159,15 @@
 
     // ---- UI
     const el = (tag, cls, html) => { const n = document.createElement(tag); if (cls) n.className = cls; if (html) n.innerHTML = html; return n; };
-    const glassBtn = (cls, html, label) => { const b = el("button", "pgs-glass " + (cls || ""), html); b.type = "button"; if (label) b.setAttribute("aria-label", label); return b; };
+    const glassBtn = (cls, html, label) => { const b = el("button", cls || "", html); b.type = "button"; if (label) b.setAttribute("aria-label", label); return b; };
 
     const left = el("div", "pgs-bar left");
     const leftOverview = el("div", "pgs-set");
-    const modeLabel = el("span", "pgs-glass pgs-count", "Overview");
+    const modeLabel = el("span", "pgs-text", "Overview");
     leftOverview.appendChild(modeLabel);
     const leftDetail = el("div", "pgs-set is-off");
     const backBtn = glassBtn("pgs-icon", ICONS.back, "Back to all works");
-    const titleTag = el("span", "pgs-glass pgs-count pgs-title", "");
+    const titleTag = el("span", "pgs-text pgs-title", "");
     leftDetail.append(backBtn, titleTag);
     const leftWrap = el("div", "pgs-row"); leftWrap.style.position = "relative";
     leftWrap.append(leftOverview, leftDetail);
@@ -155,7 +180,7 @@
     let filter = "All";
     const chips = media.map((m) => {
       const n = m === "All" ? items.length : items.filter((it) => it.medium === m).length;
-      const b = glassBtn("pgs-chip" + (m === "All" ? " is-on" : ""), `${m}<sup>${n}</sup>`);
+      const b = glassBtn("pgs-pill pgs-chip" + (m === "All" ? " is-on" : ""), `${m}<sup>${n}</sup>`);
       b.setAttribute("aria-pressed", m === "All" ? "true" : "false");
       b.addEventListener("click", () => setFilter(m));
       filterSet.appendChild(b);
@@ -164,7 +189,7 @@
     const detailSet = el("div", "pgs-set is-off");
     const infoBtn = glassBtn("pgs-icon", ICONS.info, "Details");
     const prevBtn = glassBtn("pgs-icon pgs-step", ICONS.back, "Previous work");
-    const counter = el("span", "pgs-glass pgs-count", "01 / 01");
+    const counter = el("span", "pgs-text pgs-count", "01 / 01");
     const nextBtn = glassBtn("pgs-icon pgs-step", ICONS.next, "Next work");
     const closeBtn = glassBtn("pgs-icon", ICONS.close, "Close");
     detailSet.append(infoBtn, prevBtn, counter, nextBtn, closeBtn);
@@ -173,8 +198,8 @@
     rightWrap.append(filterSet, detailSet);
     right.appendChild(rightWrap);
 
-    const label = el("span", "pgs-glass pgs-label", "");
-    const hint = el("span", "pgs-glass pgs-hint", "Scroll to browse");
+    const label = el("span", "pgs-label", "");
+    const hint = el("span", "pgs-text pgs-hint", "Scroll to browse");
     const info = el("div", "pgs-info", "<h4></h4><dl><dt>Medium</dt><dd data-k=\"medium\"></dd><dt>Work</dt><dd data-k=\"n\"></dd></dl>");
     ui.append(left, right, label, hint, info);
 
@@ -221,7 +246,7 @@
       const gone = clamp(-d - 0.6, 0, 1);              // planes you've walked past slide away
       return {
         x: ox + d * sx - gone * W * 0.25, y: oy - d * sy + gone * H * 0.2, z: -d * sz + gone * 300,
-        ry: portrait ? -26 : -32, rx: 4, s: k,
+        ry: portrait ? -15 : -20, rx: 3, s: k,
         fog: Math.max(fogFar, d < 0 ? clamp(-d * 0.35, 0, 1) : 0), o: 1 - clamp(-d - 1.1, 0, 1),
       };
     }
@@ -277,11 +302,12 @@
           goal.y -= c.hover * cardH * 0.08; goal.z += c.hover * 40;
           if (hovered && hovered !== c) goal.fog = Math.min(1, goal.fog + 0.12);
         }
+        goal.clear = mode === "detail" ? (r === current ? 1 : 0) : (r === undefined ? 0 : c.hover);
         if (!c.s) c.s = { ...goal };
         const s = c.s;
         let delta = 0;
-        for (const k of ["x", "y", "z", "ry", "rx", "s", "fog", "o"]) {
-          const t = k === "fog" || k === "o" ? quick : honey;
+        for (const k of ["x", "y", "z", "ry", "rx", "s", "fog", "o", "clear"]) {
+          const t = k === "fog" || k === "o" || k === "clear" ? quick : honey;
           const nv = lerp(s[k], goal[k], t); delta += Math.abs(nv - goal[k]); s[k] = nv;
         }
         if (delta > 0.004) moving = true; else Object.assign(s, goal);
@@ -291,6 +317,7 @@
         c.el.style.transform = `translate3d(${s.x.toFixed(2)}px, ${s.y.toFixed(2)}px, ${s.z.toFixed(2)}px) rotateY(${s.ry.toFixed(3)}deg) rotateX(${s.rx.toFixed(3)}deg) scale(${s.s.toFixed(4)})`;
         c.el.style.opacity = s.o.toFixed(3);
         c.el.style.setProperty("--fog", s.fog.toFixed(3));
+        c.el.style.setProperty("--clear", s.clear.toFixed(3));
         c.el.style.visibility = s.o < 0.01 ? "hidden" : "visible";
         c.el.style.pointerEvents = r === undefined || s.o < 0.3 ? "none" : "auto";
         // planes nearer the viewer draw on top
