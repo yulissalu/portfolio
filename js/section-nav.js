@@ -1,8 +1,8 @@
 // Section nav for case studies with numbered sections (Docket, CVS).
 // A quiet vertical index slides in on the left once you reach the first
 // section and slides back out after the last one: each section's number and a
-// brief label. The section you're reading darkens and its number grows a
-// little (expo-out, the site's easing). It sits in its own column
+// brief label. The section you're reading darkens and its number and label
+// grow a little (expo-out, the site's easing). It sits in its own column
 // beside the case study (the case study gets a wider left margin on desktop),
 // so it never covers content. Clicking a section glides there with the site's
 // own smooth scroll (Lenis).
@@ -25,6 +25,8 @@
 .snav .snav-num { display: inline-block; min-width: 1.3em; font-variant-numeric: tabular-nums; opacity: .7; transform-origin: 0 55%;
   transition: transform .9s ${EASE}, opacity .5s ${EASE}; }
 .snav button.is-active .snav-num { transform: scale(1.4); opacity: 1; }
+.snav .snav-label { display: inline-block; transform-origin: 0 55%; transition: transform .9s ${EASE}; }
+.snav button.is-active .snav-label { transform: scale(1.4); }
 @media (prefers-reduced-motion: reduce) { .snav, .snav * { transition: none !important; } }
 `;
   // Brief labels for the known case-study sections (fallback: the first words of the title).
