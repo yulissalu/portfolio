@@ -24,9 +24,9 @@
 .snav button:focus-visible { outline: 1px solid var(--snav-fg); outline-offset: 2px; border-radius: 4px; }
 .snav .snav-num { display: inline-block; min-width: 1.3em; font-variant-numeric: tabular-nums; opacity: .7; transform-origin: 0 55%;
   transition: transform .9s ${EASE}, opacity .5s ${EASE}; }
-.snav button.is-active .snav-num { transform: scale(1.4); opacity: 1; }
+.snav button.is-active .snav-num, .snav button:hover .snav-num { transform: scale(1.2); opacity: 1; }
 .snav .snav-label { display: inline-block; transform-origin: 0 55%; transition: transform .9s ${EASE}; }
-.snav button.is-active .snav-label { transform: scale(1.4); }
+.snav button.is-active .snav-label, .snav button:hover .snav-label { transform: scale(1.2); }
 @media (prefers-reduced-motion: reduce) { .snav, .snav * { transition: none !important; } }
 `;
   // Brief labels for the known case-study sections (fallback: the first words of the title).
