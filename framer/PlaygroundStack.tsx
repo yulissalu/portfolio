@@ -79,7 +79,8 @@ import { RenderTarget } from "framer"
 .pgs-pill:focus-visible, .pgs-icon:focus-visible { outline: 1px solid var(--pgs-fg); outline-offset: 2px; }
 
 /* Plain text, like the navigation (BACK TO HOME) */
-.pgs-text { pointer-events: auto; font-size: var(--pgs-h3); line-height: 1.2; text-transform: uppercase; color: var(--pgs-muted); white-space: nowrap; }
+.pgs-text { pointer-events: auto; font-size: var(--pgs-h3); line-height: 1.2; text-transform: uppercase; color: var(--pgs-muted); white-space: nowrap;
+  text-shadow: 0 0 3px var(--pgs-bg), 0 0 10px var(--pgs-bg), 0 0 18px var(--pgs-bg); /* stays readable over a work */ }
 .pgs-title { color: var(--pgs-fg); text-transform: none; display: block; max-width: 40vw; overflow: hidden; text-overflow: ellipsis; }
 .pgs-count { font-variant-numeric: tabular-nums; margin: 0 6px; }
 
