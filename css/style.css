@@ -1167,6 +1167,9 @@ html.lenis, html.lenis body { height: auto; }
 }
 
 .pg-footer { padding-top: 100px; }
+/* Playground 3D stack (js/playground-stack.js) */
+.pg-stack { position: relative; }
+.page-playground .pg-stack + .pg-footer, .page-playground .archive[hidden] + .pg-stack ~ .pg-footer { padding-top: 0; }
 
 @media (max-width: 1199.98px) {
   .pg-nav { padding: 64px 32px; }
