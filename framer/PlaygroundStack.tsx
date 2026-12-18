@@ -46,26 +46,34 @@ import { RenderTarget } from "framer"
 /* Each work is a thin pane of glass: the front face carries the work, four
    thin side faces give it its thickness. */
 .pgs-face { position: absolute; inset: 0; transform: translateZ(var(--half)); backface-visibility: hidden; pointer-events: none; }
-.pgs-back { background: color-mix(in srgb, var(--pgs-bg) 22%, transparent);
+.pgs-back { background: color-mix(in srgb, var(--pgs-bg) 6%, transparent);
   -webkit-backdrop-filter: blur(16px) saturate(1.25); backdrop-filter: blur(16px) saturate(1.25); }
 .pgs-card img { display: block; width: 100%; height: 100%; object-fit: cover; user-select: none; -webkit-user-drag: none;
   opacity: calc(0.8 + 0.2 * var(--clear, 0)); transition: filter .9s ${EASE}; }
 /* the glass print of the work (WebGL), a little larger than the pane so the halation can spill past its edges */
-.pgs-print { position: absolute; pointer-events: none; opacity: calc(.94 * (1 - var(--clear, 0))); transform: translateZ(var(--half)); }
+.pgs-print { position: absolute; pointer-events: none; opacity: calc(1 - var(--clear, 0)); transform: translateZ(var(--half)); }
 .pgs-card.has-print img { opacity: var(--clear, 0); }
 /* sheen: a soft band of light that slides across the pane as it turns */
-.pgs-sheen { opacity: calc(1 - var(--clear, 0));   /* no blend mode: it would flatten the pane's 3D */
-  background: linear-gradient(105deg, transparent 30%, rgba(255,255,255,.2) 46%, rgba(255,255,255,.06) 52%, transparent 66%);
-  background-size: 260% 100%; background-position: var(--sheen, 50%) 0; }
+/* Fresnel reflection and specular highlight: stronger the more the slab is
+   turned away from you (--fres), the highlight moving with its angle.
+   No blend mode: it would flatten the pane's 3D. */
+.pgs-sheen { opacity: calc(var(--fres, .15) * (1 - var(--clear, 0)));
+  background:
+    radial-gradient(55% 40% at var(--spec-x, 70%) var(--spec-y, 25%), rgba(255,255,255,.55), rgba(255,255,255,0) 70%),
+    linear-gradient(105deg, rgba(255,255,255,0) 30%, rgba(255,255,255,.7) 46%, rgba(255,255,255,.18) 52%, rgba(255,255,255,0) 66%),
+    linear-gradient(180deg, rgba(255,255,255,.35), rgba(255,255,255,0) 35%);
+  background-size: 100% 100%, 260% 100%, 100% 100%; background-position: 0 0, var(--sheen, 50%) 0, 0 0; }
 .pgs-frost { opacity: calc(1 - var(--clear, 0));
   background: linear-gradient(115deg, transparent 35%, color-mix(in srgb, var(--pgs-bg) 38%, transparent) 100%),
     linear-gradient(180deg, color-mix(in srgb, #fff 14%, transparent), transparent 40%); }
 .pgs-card.has-print .pgs-frost { display: none; }
 .pgs-fog { background: var(--pgs-bg); opacity: var(--fog, 0); transform: translateZ(calc(var(--half) + .5px)); }
 /* the pane's thickness: glass edges, the pale green-grey of real float glass */
-.pgs-edge { position: absolute; pointer-events: none; backface-visibility: visible; opacity: calc(.9 * (1 - var(--fog, 0)));
+.pgs-edge { position: absolute; pointer-events: none; backface-visibility: visible; opacity: calc(.95 * (1 - var(--fog, 0))); overflow: hidden;
   background: linear-gradient(var(--d, 90deg), color-mix(in srgb, #6f8682 85%, var(--pgs-bg)), color-mix(in srgb, #b4c6c1 85%, var(--pgs-bg)) 35%,
     color-mix(in srgb, #f1f6f4 90%, var(--pgs-bg)) 58%, color-mix(in srgb, #879c97 85%, var(--pgs-bg))); }
+.pgs-edge canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.pgs-edge.has-tex { background: none; }
 .pgs-edge.t { left: 0; top: 0; width: 100%; height: calc(var(--half) * 2); transform-origin: 50% 0; transform: translateZ(calc(var(--half) * -1)) rotateX(90deg); --d: 180deg; }
 .pgs-edge.b { left: 0; bottom: 0; width: 100%; height: calc(var(--half) * 2); transform-origin: 50% 100%; transform: translateZ(calc(var(--half) * -1)) rotateX(-90deg); --d: 0deg; }
 .pgs-edge.l { left: 0; top: 0; width: calc(var(--half) * 2); height: 100%; transform-origin: 0 50%; transform: translateZ(calc(var(--half) * -1)) rotateY(-90deg); --d: 90deg; }
@@ -171,6 +179,10 @@ import { RenderTarget } from "framer"
 
   // ---- Glass print (WebGL, once per work)
   const VS = "attribute vec2 p; varying vec2 v; void main(){ v = p * .5 + .5; gl_Position = vec4(p, 0., 1.); }";
+  // Frosted optical glass with the work embedded in it. Colour, blacks and
+  // contrast are kept; the satin frost only softens fine detail. Light from
+  // bright, saturated areas scatters a little through the slab (and just past
+  // its edge); a polished bevel catches the work's own colours.
   const FS = `precision highp float;
 varying vec2 v;
 uniform sampler2D img; uniform vec2 res; uniform vec4 rect; uniform float seed;
@@ -179,53 +191,62 @@ float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
   return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
 float fbm(vec2 p){ float a = .5, s = 0.; for (int i = 0; i < 4; i++) { s += a * n(p); p *= 2.07; a *= .5; } return s; }
 vec3 tex(vec2 q){ return texture2D(img, clamp(q, .001, .999)).rgb; }
-float lum(vec3 c){ return dot(c, vec3(.299, .587, .114)); }
+float lum(vec3 c){ return dot(c, vec3(.2126, .7152, .0722)); }
+float glow(vec3 c){ float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b));
+  float sat = mx > 0. ? (mx - mn) / mx : 0.; return smoothstep(.62, 1., mx) * (.3 + .7 * sat); }
 void main(){
   vec2 px = v * res; px.y = res.y - px.y;
   vec2 size = rect.zw - rect.xy; float S = min(size.x, size.y);
+  vec2 asp = vec2(1., size.x / size.y);
   vec2 q = (px - rect.xy) / size;
-  float de = min(min(px.x - rect.x, rect.z - px.x), min(px.y - rect.y, rect.w - px.y)); // px from the edge, <0 outside
-  float edge = exp(-max(de, 0.) / (S * .045));
-  // refraction: slow warp in the glass, bending inward near the edges
-  vec2 warp = (vec2(fbm(q * 2.6 + seed), fbm(q * 2.6 + seed + 9.1)) - .5) * .018;
-  warp += (q - .5) * -edge * .035;
-  // frosted diffusion: stochastic taps, radius varies across the sheet
-  float frost = (.0022 + .0038 * fbm(q * 5. + seed * 1.7)) * (1. + edge * 1.6);
-  float ca = .0025 + edge * .006;
-  vec3 col = vec3(0.);
-  for (int i = 0; i < 18; i++) {
+  float de = min(min(px.x - rect.x, rect.z - px.x), min(px.y - rect.y, rect.w - px.y));   // px from the edge
+  float edge = exp(-max(de, 0.) / (S * .03));
+  // refraction: a faint sandblasted undulation, and lensing into the bevel
+  vec2 warp = (vec2(fbm(q * 3.1 + seed), fbm(q * 3.1 + seed + 9.1)) - .5) * .005;
+  warp += (q - .5) * -edge * .018;
+  vec3 sharp = tex(q + warp);
+  // satin frost: a small stochastic diffusion, dispersing only near the edges
+  float r0 = (.0016 + .0012 * fbm(q * 6. + seed * 1.7));
+  float ca = edge * .004;
+  vec3 diff = vec3(0.);
+  for (int i = 0; i < 14; i++) {
     float fi = float(i);
     float a = fi * 2.39996 + h(px + fi) * 6.283;
-    float r = sqrt((fi + .5) / 18.) * frost;
-    vec2 o = vec2(cos(a), sin(a)) * r * vec2(1., size.x / size.y);
-    vec2 u = q + warp + o;
-    vec2 dir = (u - .5);
-    col += vec3(tex(u + dir * ca).r, tex(u).g, tex(u - dir * ca).b);
+    vec2 o = vec2(cos(a), sin(a)) * sqrt((fi + .5) / 14.) * r0 * asp;
+    vec2 u = q + warp + o, d = u - .5;
+    diff += vec3(tex(u + d * ca).r, tex(u).g, tex(u - d * ca).b);
   }
-  col /= 18.;
-  // halation: bright parts bloom warm into the glass
-  vec3 bloom = vec3(0.);
-  for (int i = 0; i < 16; i++) {
-    float fi = float(i); float a = fi * 2.39996; float r = (.02 + .07 * sqrt(fi / 16.));
-    vec3 c = tex(q + warp + vec2(cos(a), sin(a)) * r * vec2(1., size.x / size.y));
-    bloom += c * smoothstep(.68, 1., lum(c));
+  diff /= 14.;
+  vec3 col = mix(sharp, diff, .6);
+  // keep colour and depth: restore the saturation and contrast the diffusion softens
+  float L = lum(col);
+  col = mix(vec3(L), col, 1.1);
+  col = clamp((col - .5) * 1.05 + .5, 0., 1.);
+  // satin surface: a very fine tooth, mostly in the lights
+  col += (h(px + seed) - .5) * .012 * (.3 + L);
+  // restrained bloom: bright, saturated areas scatter their own colour
+  vec3 bl = vec3(0.); float bw = 0.;
+  for (int i = 0; i < 12; i++) {
+    float fi = float(i); float a = fi * 2.39996; float r = .012 + .04 * sqrt(fi / 12.);
+    vec3 c = tex(q + vec2(cos(a), sin(a)) * r * asp); float w = glow(c);
+    bl += c * w; bw += w;
   }
-  bloom /= 16.;
-  vec3 tint = vec3(1., .76, .64);
-  col += bloom * tint * .3;
-  // milky glass, fine grain
-  col = mix(col, vec3(1.), .035 + edge * .08);
-  col += (h(px + seed) - .5) * .04;
-  // bevelled rim: a bright line on the edge, a faint darker line inside it
-  float inside = step(0., de);
-  // outside the sheet: only the halation spilling past the edge
+  bl /= 12.;
+  col = 1. - (1. - col) * (1. - bl * .22);   // screen, so blacks stay black
+  // polished bevel: the work's own colour, brightened, in a thin band on the edge;
+  // a faint seam where the bevel meets the face
+  float bevel = smoothstep(3.2, .4, de);
+  col = mix(col, clamp(col * 1.35 + .05, 0., 1.), bevel * .75);
+  col *= 1. - .07 * smoothstep(1.5, 0., abs(de - 4.));
+  // translucency: lights let a little more through than darks
+  float alpha = .9 + .08 * (1. - lum(col));
+  // outside the slab: only the scattered light of bright, saturated colours near the edge
   vec2 qc = clamp(q, 0., 1.);
-  vec3 near = vec3(0.);
-  for (int i = 0; i < 8; i++) { float a = float(i) * .785; near += tex(qc + vec2(cos(a), sin(a)) * .03); }
-  near /= 8.;
-  float spill = exp(-max(-de, 0.) / (S * .03)) * smoothstep(.62, 1., lum(near)) * (.6 + .4 * n(qc * 9. + seed));
-  vec3 glow = near * tint;
-  gl_FragColor = inside > .5 ? vec4(clamp(col, 0., 1.), 1.) : vec4(glow, spill * .3);
+  vec3 near = vec3(0.); float nw = 0.;
+  for (int i = 0; i < 8; i++) { float a = float(i) * .785; vec3 c = tex(qc + vec2(cos(a), sin(a)) * .02); near += c; nw += glow(c); }
+  near /= 8.; nw /= 8.;
+  float spill = exp(-max(-de, 0.) / (S * .016)) * nw * .26;
+  gl_FragColor = de >= 0. ? vec4(clamp(col, 0., 1.), alpha) : vec4(near, spill);
 }`;
   let baker = null;
   function getBaker() {
@@ -251,7 +272,7 @@ void main(){
       baker = (img, seed) => {
         const iw = img.naturalWidth, ih = img.naturalHeight;
         const long = 900, k = long / Math.max(iw, ih);
-        const w = Math.round(iw * k), hh = Math.round(ih * k), m = Math.round(Math.min(w, hh) * 0.09);
+        const w = Math.round(iw * k), hh = Math.round(ih * k), m = Math.round(Math.min(w, hh) * 0.05);
         // texture at a modest size keeps the upload fast
         scratch.width = w; scratch.height = hh;
         scratch.getContext("2d").drawImage(img, 0, 0, w, hh);
@@ -271,6 +292,32 @@ void main(){
       };
     } catch (e) { baker = false; }
     return baker;
+  }
+
+  // Edge textures: each side of the slab is coloured by the work's outermost
+  // pixels, blurred and brightened as light scatters along the polished edge;
+  // a bright line on the front arris, darker toward the back.
+  function paintEdges(img, edges) {
+    const iw = img.naturalWidth, ih = img.naturalHeight;
+    const band = Math.max(2, Math.round(Math.min(iw, ih) * 0.012));
+    const sides = [
+      ["t", [0, 0, iw, band], 256, 16, "y", 1], ["b", [0, ih - band, iw, band], 256, 16, "y", 0],
+      ["l", [0, 0, band, ih], 16, 256, "x", 1], ["r", [iw - band, 0, band, ih], 16, 256, "x", 0],
+    ];
+    for (const [k, src, w, hh, axis, frontAtEnd] of sides) {
+      const cv = document.createElement("canvas"); cv.width = w; cv.height = hh;
+      const g = cv.getContext("2d");
+      g.filter = "blur(2px) saturate(1.35) brightness(1.2)";
+      // stretch the edge pixels across the thickness, overscanned so the blur doesn't fade the ends
+      g.drawImage(img, src[0], src[1], src[2], src[3], -4, -4, w + 8, hh + 8);
+      g.filter = "none";
+      const grad = axis === "y" ? g.createLinearGradient(0, 0, 0, hh) : g.createLinearGradient(0, 0, w, 0);
+      const stops = [[0, "rgba(0,0,0,.28)"], [.55, "rgba(255,255,255,.06)"], [.82, "rgba(255,255,255,.42)"], [.92, "rgba(255,255,255,.1)"], [1, "rgba(0,0,0,.12)"]];
+      stops.forEach(([o, c]) => grad.addColorStop(frontAtEnd ? o : 1 - o, c));
+      g.fillStyle = grad; g.fillRect(0, 0, w, hh);
+      const el = edges[k];
+      el.appendChild(cv); el.classList.add("has-tex");
+    }
   }
 
   // The site's cursor spring (exact damped spring, same as js/main.js)
@@ -332,7 +379,8 @@ void main(){
       const imgFace = face("pgs-face");
       imgFace.appendChild(img);
       const frost = face("pgs-face pgs-frost"), sheen = face("pgs-face pgs-sheen"), fog = face("pgs-face pgs-fog");
-      fig.append(back, imgFace, frost, sheen, fog, face("pgs-edge t"), face("pgs-edge b"), face("pgs-edge l"), face("pgs-edge r"));
+      const edges = { t: face("pgs-edge t"), b: face("pgs-edge b"), l: face("pgs-edge l"), r: face("pgs-edge r") };
+      fig.append(back, imgFace, frost, sheen, fog, edges.t, edges.b, edges.l, edges.r);
       scene.appendChild(fig);
       const ratio = it.w && it.h ? it.w / it.h : 1.3;
       const c = { el: fig, img, it, i, ratio, s: null, hover: 0 };
@@ -349,6 +397,7 @@ void main(){
             g.canvas.style.width = `${(1 + 2 * g.marginX) * 100}%`; g.canvas.style.height = `${(1 + 2 * g.marginY) * 100}%`;
             fig.insertBefore(g.canvas, sheen);
             fig.classList.add("has-print");
+            paintEdges(img, edges);
           } catch (e) { /* image not readable (CORS): keep the CSS frost */ }
         });
       };
@@ -524,6 +573,11 @@ void main(){
         c.el.style.setProperty("--clear", s.clear.toFixed(3));
         // sheen slides with the sheet's turn and place on screen
         c.el.style.setProperty("--sheen", `${(50 + s.ry * 1.6 + (s.x / (W || 1)) * 60).toFixed(1)}%`);
+        // Fresnel: reflection grows with the viewing angle (screen offset adds to the turn)
+        const ang = Math.min(75, Math.hypot(s.ry - (s.x / (W || 1)) * 25, s.rx + (s.y / (H || 1)) * 20));
+        c.el.style.setProperty("--fres", (0.08 + 0.6 * Math.pow(ang / 75, 1.4)).toFixed(3));
+        c.el.style.setProperty("--spec-x", `${(62 - s.ry * 1.4).toFixed(1)}%`);
+        c.el.style.setProperty("--spec-y", `${(22 + s.rx * 3).toFixed(1)}%`);
         c.el.style.visibility = s.o < 0.01 ? "hidden" : "visible";
         c.el.style.pointerEvents = r === undefined || s.o < 0.3 ? "none" : "auto";
         // planes nearer the viewer draw on top
