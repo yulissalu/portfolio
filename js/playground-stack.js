@@ -213,7 +213,7 @@ void main(){
   vec3 col = mix(sharp, diff, .6 + .35 * fade);
   // keep colour and depth: restore the saturation and contrast the diffusion softens
   float L = lum(col);
-  col = mix(vec3(L), col, 1.1);
+  col = mix(vec3(L), col, 1.24);
   col = clamp((col - .5) * 1.05 + .5, 0., 1.);
   // satin surface: a very fine tooth, mostly in the lights
   col += (h(px + seed) - .5) * .012 * (.3 + L);
@@ -302,7 +302,7 @@ void main(){
     for (const [k, src, w, hh, axis, frontAtEnd] of sides) {
       const cv = document.createElement("canvas"); cv.width = w; cv.height = hh;
       const g = cv.getContext("2d");
-      g.filter = "blur(2px) saturate(1.35) brightness(1.2)";
+      g.filter = "blur(2px) saturate(1.55) brightness(1.2)";
       // stretch the edge pixels across the thickness, overscanned so the blur doesn't fade the ends
       g.drawImage(img, src[0], src[1], src[2], src[3], -4, -4, w + 8, hh + 8);
       g.filter = "none";
@@ -562,7 +562,7 @@ void main(){
         const w = cardH * c.ratio, h = cardH;
         c.el.style.width = `${w}px`; c.el.style.height = `${h}px`;
         c.el.style.marginLeft = `${-w / 2}px`; c.el.style.marginTop = `${-h / 2}px`;
-        c.el.style.setProperty("--half", `${Math.max(3, cardH * 0.014).toFixed(2)}px`);
+        c.el.style.setProperty("--half", `${Math.max(2, cardH * 0.009).toFixed(2)}px`);
         c.el.style.transform = `translate3d(${s.x.toFixed(2)}px, ${s.y.toFixed(2)}px, ${s.z.toFixed(2)}px) rotateY(${s.ry.toFixed(3)}deg) rotateX(${s.rx.toFixed(3)}deg) scale(${s.s.toFixed(4)})`;
         c.el.style.opacity = s.o.toFixed(3);
         c.el.style.setProperty("--fog", s.fog.toFixed(3));
