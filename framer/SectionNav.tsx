@@ -1,0 +1,184 @@
+// @ts-nocheck
+// Section nav for case studies with numbered sections (Docket, CVS) — Framer version.
+// Reads the case study's numbered H4 headings ("01  Research…", "Demo: …") and
+// shows the shared section rail (same code as js/section-nav.js on GitHub).
+// Place one instance on the project detail page; it renders nothing itself.
+import { useEffect } from "react"
+import { RenderTarget } from "framer"
+
+// Section nav for case studies with numbered sections (Docket, CVS).
+// A slim rail of section numbers slides in from the left margin once the case
+// study is on screen and slides back out after it. Hovering it opens the
+// section titles. A soft pill marks the section you're reading and glides
+// between sections as you scroll; clicking a section glides there with the
+// site's own smooth scroll (Lenis), using the same expo-out easing.
+// Shared by the GitHub site (js/section-nav.js) and Framer (SectionNav.tsx).
+(function (root) {
+  root.__FRAMER_SECTION_NAV__ = true;
+  const EASE = "cubic-bezier(0.16, 1, 0.3, 1)"; // expo-out, the feel of the site's scroll and cursor
+  const MIN_WIDTH = 1200;                        // desktop only: the rail lives in the 64px page margin
+
+  const CSS = `
+.snav { position: fixed; left: 10px; top: 50%; z-index: 40; font-size: 14px; line-height: 1;
+  transform: translate(calc(-100% - 16px), -50%); opacity: 0; pointer-events: none;
+  transition: transform .9s ${EASE}, opacity .5s ${EASE}; }
+.snav.is-in { transform: translate(0, -50%); opacity: 1; pointer-events: auto; }
+.snav ol { list-style: none; margin: 0; padding: 5px; position: relative; display: flex; flex-direction: column; gap: 2px;
+  border-radius: 20px; background: transparent; transition: background-color .5s ${EASE}, box-shadow .5s ${EASE}; }
+.snav:hover ol, .snav:focus-within ol { background: var(--snav-bg); box-shadow: 0 0 0 1px var(--snav-line); }
+.snav li { margin: 0; padding: 0; }
+.snav button { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; height: 30px; padding: 0 10px;
+  border-radius: 15px; color: var(--snav-muted); white-space: nowrap; position: relative; z-index: 1; transition: color .4s ${EASE}; }
+.snav button:hover, .snav button.is-active { color: var(--snav-fg); }
+.snav button:focus-visible { outline: 1px solid var(--snav-fg); outline-offset: 1px; }
+.snav .snav-num { font-variant-numeric: tabular-nums; min-width: 1.4em; text-align: center; }
+.snav .snav-title { display: inline-block; max-width: 0; opacity: 0; overflow: hidden; padding-left: 0;
+  transition: max-width .7s ${EASE}, opacity .35s ${EASE}, padding-left .7s ${EASE}; }
+.snav:hover .snav-title, .snav:focus-within .snav-title { max-width: 280px; opacity: 1; padding-left: 10px; }
+.snav-pill { position: absolute; left: 5px; right: 5px; top: 0; height: 30px; border-radius: 15px; background: var(--snav-pill);
+  opacity: 0; transition: transform .6s ${EASE}, opacity .4s ${EASE}; }
+.snav-pill.is-on { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .snav, .snav *, .snav-pill { transition: none !important; } }
+`;
+
+  // Find the colors of the page right behind the case study (follows the theme).
+  function colorsFor(el) {
+    const fg = getComputedStyle(el).color;
+    let bg = "rgb(250, 250, 250)";
+    for (let n = el; n; n = n.parentElement) {
+      const c = getComputedStyle(n).backgroundColor;
+      const m = c.match(/rgba?\(([^)]+)\)/);
+      if (m) { const p = m[1].split(",").map(Number); if (p.length < 4 || p[3] > 0.5) { bg = c; break; } }
+    }
+    const mix = (pct) => `color-mix(in srgb, ${fg} ${pct}%, transparent)`;
+    return { fg, bg, muted: mix(42), pill: mix(7), line: mix(10) };
+  }
+
+  function scrollToEl(el) {
+    const y = el.getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.18;
+    const lenis = root.siteLenis || (root.lenis && typeof root.lenis.scrollTo === "function" ? root.lenis : null);
+    if (lenis) lenis.scrollTo(y, { duration: 1.4 });
+    else window.scrollTo({ top: y, behavior: "smooth" });
+  }
+
+  // items: [{ num: "01", title: "Research…", el: <heading element> }], end: element whose bottom ends the case study
+  function createSectionNav(items, opts = {}) {
+    if (!items || items.length < 3) return { destroy() {} };
+    if (!document.getElementById("snav-style")) {
+      const tag = document.createElement("style");
+      tag.id = "snav-style"; tag.textContent = CSS; document.head.appendChild(tag);
+    }
+    const nav = document.createElement("nav");
+    nav.className = "snav";
+    nav.setAttribute("aria-label", "Case study sections");
+    const font = getComputedStyle(items[0].el);
+    nav.style.fontFamily = font.fontFamily;
+    const ol = document.createElement("ol");
+    const pill = document.createElement("div");
+    pill.className = "snav-pill";
+    ol.appendChild(pill);
+    const buttons = items.map((it) => {
+      const li = document.createElement("li");
+      const b = document.createElement("button");
+      b.type = "button";
+      b.innerHTML = `<span class="snav-num"></span><span class="snav-title"></span>`;
+      b.firstChild.textContent = it.num;
+      b.lastChild.textContent = it.title;
+      b.setAttribute("aria-label", `${it.num} ${it.title}`);
+      b.addEventListener("click", () => scrollToEl(it.el));
+      li.appendChild(b); ol.appendChild(li);
+      return b;
+    });
+    nav.appendChild(ol);
+    document.body.appendChild(nav);
+
+    const applyColors = () => {
+      const c = colorsFor(items[0].el);
+      nav.style.setProperty("--snav-fg", c.fg);
+      nav.style.setProperty("--snav-muted", c.muted);
+      nav.style.setProperty("--snav-pill", c.pill);
+      nav.style.setProperty("--snav-line", c.line);
+      nav.style.setProperty("--snav-bg", c.bg);
+    };
+    applyColors();
+    const colorTimer = setInterval(applyColors, 1000);
+
+    let active = -2, shown = null, queued = false;
+    const update = () => {
+      queued = false;
+      const vh = window.innerHeight;
+      const first = items[0].el.getBoundingClientRect().top;
+      const endEl = opts.end ? opts.end() : null;
+      const end = endEl ? endEl.getBoundingClientRect().bottom : items[items.length - 1].el.getBoundingClientRect().top + vh;
+      const show = window.innerWidth >= MIN_WIDTH && first < vh * 0.6 && end > vh * 0.4;
+      if (show !== shown) { shown = show; nav.classList.toggle("is-in", show); }
+      let idx = -1;
+      items.forEach((it, i) => { if (it.el.getBoundingClientRect().top < vh * 0.35) idx = i; });
+      if (idx !== active) {
+        active = idx;
+        buttons.forEach((b, i) => { b.classList.toggle("is-active", i === idx); if (i === idx) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); });
+        pill.classList.toggle("is-on", idx >= 0);
+        if (idx >= 0) pill.style.transform = `translateY(${buttons[idx].parentElement.offsetTop}px)`;
+      }
+    };
+    const onScroll = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    update();
+    return {
+      destroy() {
+        window.removeEventListener("scroll", onScroll);
+        window.removeEventListener("resize", onScroll);
+        clearInterval(colorTimer);
+        nav.remove();
+      },
+    };
+  }
+
+  root.createSectionNav = createSectionNav;
+
+  // GitHub site: start on any case study with numbered sections.
+  if (typeof document !== "undefined" && !root.__FRAMER_SECTION_NAV__) {
+    const start = () => {
+      const secs = [...document.querySelectorAll(".cs-section")].filter((s) => s.querySelector(".cs-num") && s.querySelector("h2"));
+      if (secs.length < 3) return;
+      createSectionNav(secs.map((s) => {
+        const raw = s.querySelector(".cs-num").textContent.trim();
+        return { num: /^\d+$/.test(raw) ? raw : raw.charAt(0), title: s.querySelector("h2").textContent.trim(), el: s.querySelector(".cs-heading") || s };
+      }), { end: () => secs[secs.length - 1] });
+    };
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
+  }
+})(typeof window !== "undefined" ? window : globalThis);
+
+
+export default function SectionNav() {
+    useEffect(() => {
+        if (RenderTarget.current() === RenderTarget.canvas) return
+        let nav = null
+        let tries = 0
+        let timer = null
+        const find = () => {
+            const items = []
+            document.querySelectorAll("h4").forEach((h) => {
+                if (!h.offsetParent) return
+                const t = h.textContent.replace(/\s+/g, " ").trim()
+                let m = t.match(/^(\d{1,2})\s+(.+)$/)
+                if (m) return items.push({ num: m[1].padStart(2, "0"), title: m[2], el: h })
+                m = t.match(/^Demo[:\s]+(.+)$/i)
+                if (m) items.push({ num: "D", title: m[1].charAt(0).toUpperCase() + m[1].slice(1), el: h })
+            })
+            if (items.length >= 3) {
+                nav = window.createSectionNav(items, { end: () => items[items.length - 1].el.parentElement })
+            } else if (tries++ < 24) {
+                timer = setTimeout(find, 250)
+            }
+        }
+        find()
+        return () => {
+            clearTimeout(timer)
+            if (nav) nav.destroy()
+        }
+    }, [])
+    return <div style={{ width: 1, height: 1, pointerEvents: "none" }} />
+}

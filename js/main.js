@@ -89,6 +89,7 @@ if (typeof LenisCtor === "function" && !reducedMotion.matches) {
   });
   const raf = (t) => { lenis.raf(t); requestAnimationFrame(raf); };
   requestAnimationFrame(raf);
+  window.siteLenis = lenis;   // used by the case-study section nav
 
   // Same-page #links glide with the same easing instead of jumping.
   document.addEventListener("click", (e) => {
