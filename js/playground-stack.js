@@ -256,6 +256,7 @@
         const top = root.getBoundingClientRect().top;
         pGoal = clamp(-top / (step || 1), 0, Math.max(0, visible.length - 1));
       }
+      if (!interacted && mode === "stack" && pGoal > 0.2) { interacted = true; hint.classList.add("is-off"); }
       p = lerp(p, pGoal, quick);
       cur = lerp(cur, current, honey);
       let moving = Math.abs(p - pGoal) > 0.001 || Math.abs(cur - current) > 0.001;
@@ -303,7 +304,7 @@
     function wake() { if (!raf) raf = requestAnimationFrame(frame); }
 
     // ---- Overview interaction
-    const onScroll = () => { if (mode === "stack") { wake(); if (!interacted && pGoal > 0.2) { interacted = true; hint.classList.add("is-off"); } } };
+    const onScroll = () => { if (mode === "stack") wake(); };
     window.addEventListener("scroll", onScroll, { passive: true });
     const setHover = (c) => {
       if (hovered === c) return;
