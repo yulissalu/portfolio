@@ -89,7 +89,7 @@
       const b = document.createElement("button");
       b.type = "button";
       b.innerHTML = `<span class="snav-num"></span><span class="snav-label"></span>`;
-      b.firstChild.textContent = it.num;
+      b.firstChild.textContent = it.num === "D" ? "" : it.num;   // Demo has no number
       b.lastChild.textContent = labelFor(it.title, it.num);
       b.title = it.title;
       b.setAttribute("aria-label", `${it.num} ${it.title}`);
