@@ -203,7 +203,7 @@ void main(){
   float edge = exp(-max(de, 0.) / (S * .03));
   // radial falloff from the middle of the slab: frostier and more see-through toward the edges
   float rad = length((q - .5) * 2.) / 1.4142;
-  float fade = smoothstep(.3, 1.05, rad);
+  float fade = smoothstep(.22, 1.05, rad);
   // refraction: a faint sandblasted undulation, and lensing into the bevel
   vec2 warp = (vec2(fbm(q * 3.1 + seed), fbm(q * 3.1 + seed + 9.1)) - .5) * .005;
   warp += (q - .5) * -edge * .018;
@@ -220,7 +220,7 @@ void main(){
     diff += vec3(tex(u + d * ca).r, tex(u).g, tex(u - d * ca).b);
   }
   diff /= 14.;
-  vec3 col = mix(sharp, diff, .6 + .35 * fade);
+  vec3 col = mix(sharp, diff, .68 + .3 * fade);
   // keep colour and depth: restore the saturation and contrast the diffusion softens
   float L = lum(col);
   col = mix(vec3(L), col, 1.24);
@@ -236,7 +236,13 @@ void main(){
   }
   bl /= 12.;
   vec3 halo = bl * mix(vec3(1.), vec3(1., .82, .7), .35);   // light scattering in the glass, a little warm
-  col = 1. - (1. - col) * (1. - halo * .34);   // screen, so blacks stay black
+  col = 1. - (1. - col) * (1. - halo * .46);   // screen, so blacks stay black
+  // dreamy soft focus: a wide, luminous blur of the work screened over it (lights only)
+  vec3 soft = vec3(0.);
+  for (int i = 0; i < 10; i++) { float fi = float(i); float a = fi * 2.39996 + 1.1; float r = .02 + .035 * sqrt(fi / 10.);
+    soft += tex(q + warp + vec2(cos(a), sin(a)) * r * asp); }
+  soft /= 10.;
+  col = 1. - (1. - col) * (1. - soft * smoothstep(.25, .9, lum(soft)) * .22);
   // polished bevel: the work's own colour, brightened, in a thin band on the edge;
   // a faint seam where the bevel meets the face
   float bevel = smoothstep(3.2, .4, de);
@@ -572,7 +578,7 @@ void main(){
         const w = cardH * c.ratio, h = cardH;
         c.el.style.width = `${w}px`; c.el.style.height = `${h}px`;
         c.el.style.marginLeft = `${-w / 2}px`; c.el.style.marginTop = `${-h / 2}px`;
-        c.el.style.setProperty("--half", `${Math.max(2, cardH * 0.009).toFixed(2)}px`);
+        c.el.style.setProperty("--half", `${Math.max(1.5, cardH * 0.006).toFixed(2)}px`);
         c.el.style.transform = `translate3d(${s.x.toFixed(2)}px, ${s.y.toFixed(2)}px, ${s.z.toFixed(2)}px) rotateY(${s.ry.toFixed(3)}deg) rotateX(${s.rx.toFixed(3)}deg) scale(${s.s.toFixed(4)})`;
         c.el.style.opacity = s.o.toFixed(3);
         c.el.style.setProperty("--fog", s.fog.toFixed(3));
@@ -652,7 +658,9 @@ void main(){
       if (r < 0) return;
       if (mode === "detail") { go(r); return; }
       const y = window.scrollY + root.getBoundingClientRect().top + r * step;
-      if (opts.scrollTo) opts.scrollTo(y); else window.scrollTo(0, y);
+      // glide through the glass to it: longer trips take a little longer
+      const dur = 1.1 + Math.min(1.6, Math.abs(r - p) * 0.16);
+      if (opts.scrollTo) opts.scrollTo(y, false, dur); else window.scrollTo({ top: y, behavior: "smooth" });
     }
     function onCard(c) {
       const r = visible.indexOf(c);
@@ -777,7 +785,7 @@ void main(){
       list.hidden = true;
       const lenis = window.siteLenis;
       createPlaygroundStack(host, items, {
-        scrollTo: (y, now) => (lenis ? lenis.scrollTo(y, { immediate: !!now, force: true }) : window.scrollTo(0, y)),
+        scrollTo: (y, now, dur) => (lenis ? lenis.scrollTo(y, { immediate: !!now, force: true, duration: dur || 1.2, easing: (t) => 1 - Math.pow(1 - t, 4) }) : window.scrollTo({ top: y, behavior: now ? "auto" : "smooth" })),
         lock: (on) => { if (lenis) (on ? lenis.stop() : lenis.start()); document.documentElement.style.overflow = on ? "hidden" : ""; },
       });
     };
@@ -822,7 +830,7 @@ export default function PlaygroundStack() {
             stack = window.createPlaygroundStack(ref.current, items, {
                 font: getComputedStyle(items[0].el).fontFamily,
                 colorEl: items[0].el,
-                scrollTo: (y, now) => (lenis ? lenis.scrollTo(y, { immediate: !!now, force: true }) : window.scrollTo(0, y)),
+                scrollTo: (y, now, dur) => (lenis ? lenis.scrollTo(y, { immediate: !!now, force: true, duration: dur || 1.2, easing: (t) => 1 - Math.pow(1 - t, 4) }) : window.scrollTo({ top: y, behavior: now ? "auto" : "smooth" })),
                 lock: (on) => { if (lenis) (on ? lenis.stop() : lenis.start()); document.documentElement.style.overflow = on ? "hidden" : "" },
             })
             } catch (e) {
