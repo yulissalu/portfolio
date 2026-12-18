@@ -7,18 +7,24 @@
 import { useEffect, useRef } from "react"
 import { RenderTarget } from "framer"
 
-// Playground: a 3D stack of the archived works.
+// Playground: a 3D stack of the archived works, each one a sheet of frosted glass.
 //
-// Overview: the works stand in a receding diagonal line of planes. Scrolling
-// the page walks through the stack (the stage is sticky, so the site's own
-// smooth scroll drives it); every plane eases toward its place with the same
-// honey easing as the home-page pills. Hovering lifts a plane and shows its
-// title; glass chips at the bottom filter by medium.
-// Detail: clicking a plane flies it flat into the middle, sized to its own
-// aspect ratio and the window. Arrows, swipes, the wheel or the edges of the
-// screen move to the next work, which swings in on a slight 3D turn. "Info"
-// blurs the work and shows its details; Esc or the close button returns to
-// the stack.
+// Overview: the works stand in a receding diagonal line of glass sheets.
+// Scrolling the page walks through the stack (the stage is sticky, so the
+// site's own smooth scroll drives it); every sheet eases toward its place with
+// the same honey easing as the home-page pills. Each work is printed into its
+// sheet once, in WebGL: frosted diffusion with fine grain, a slow refractive
+// warp, stronger bending and chromatic fringing toward the edges, a bevelled
+// rim, and halation (bright areas bloom warmly into the glass and spill past
+// its edges). A light sheen slides across each sheet as it turns.
+// Navigation matches the case studies' section nav: the works listed down the
+// left (number + title, the current one larger and darker) and the mediums
+// down the right. The site's cursor ring follows the pointer and opens into a
+// pill with the work's title on hover.
+// Detail: clicking a sheet flies it flat into the middle and clears the glass,
+// sized to its own aspect ratio and the window. Arrows, swipes, the wheel or the
+// edges of the screen move to the next work. "Info" blurs the work and shows its
+// details; Esc or the close button returns to the stack.
 // Shared by the GitHub site (js/playground-stack.js) and Framer
 // (framer/PlaygroundStack.tsx).
 (function (root) {
@@ -44,7 +50,15 @@ import { RenderTarget } from "framer"
   -webkit-backdrop-filter: blur(16px) saturate(1.25); backdrop-filter: blur(16px) saturate(1.25); }
 .pgs-card img { display: block; width: 100%; height: 100%; object-fit: cover; user-select: none; -webkit-user-drag: none;
   opacity: calc(0.8 + 0.2 * var(--clear, 0)); transition: filter .9s ${EASE}; }
-.pgs-card::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: calc(1 - var(--clear, 0));
+/* the glass print of the work (WebGL), a little larger than the sheet so the halation can spill past its edges */
+.pgs-print { position: absolute; pointer-events: none; opacity: calc(1 - var(--clear, 0)); }
+.pgs-card.has-print img { opacity: var(--clear, 0); }
+.pgs-card.has-print { background: color-mix(in srgb, var(--pgs-bg) 10%, transparent); }
+/* sheen: a soft band of light that slides across the sheet as it turns */
+.pgs-sheen { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: soft-light; opacity: calc(.9 * (1 - var(--clear, 0)));
+  background: linear-gradient(105deg, transparent 30%, rgba(255,255,255,.55) 46%, rgba(255,255,255,.15) 52%, transparent 66%);
+  background-size: 260% 100%; background-position: var(--sheen, 50%) 0; }
+.pgs-card:not(.has-print)::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: calc(1 - var(--clear, 0));
   background: linear-gradient(115deg, transparent 35%, color-mix(in srgb, var(--pgs-bg) 38%, transparent) 100%),
     linear-gradient(180deg, color-mix(in srgb, #fff 14%, transparent), transparent 40%);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, #fff 32%, transparent); }
@@ -56,7 +70,7 @@ import { RenderTarget } from "framer"
 .pgs-ui { position: absolute; inset: 0; pointer-events: none; font-family: var(--pgs-font); color: var(--pgs-fg); }
 .pgs-bar { position: absolute; bottom: var(--pgs-pad); display: flex; gap: 8px; align-items: flex-end; }
 .pgs-bar.left { left: var(--pgs-pad); }
-.pgs-bar.right { right: var(--pgs-pad); flex-direction: column; align-items: flex-end; }
+.pgs-bar.right { right: var(--pgs-pad); }
 .pgs-row { display: flex; gap: 8px; align-items: center; }
 
 /* Outlined pill, like the footer's Email / LinkedIn / Resume */
@@ -89,12 +103,44 @@ import { RenderTarget } from "framer"
 .pgs-set.is-off > * { pointer-events: none; }
 .pgs-filters { flex-direction: column; align-items: flex-end; }
 
-/* Small outlined tag, like the case-study tags */
-.pgs-label { position: absolute; left: 0; top: 0; pointer-events: none; font-size: 12px; letter-spacing: .04em; text-transform: uppercase;
-  padding: 3px 8px; border-radius: 99px; white-space: nowrap; background: var(--pgs-veil); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
-  box-shadow: inset 0 0 0 1px rgba(127,127,127,.4);
-  opacity: 0; transform: translate(-50%, 18px) scale(.94); transition: opacity .4s ${EASE}, transform .6s ${EASE}; }
-.pgs-label.is-on { opacity: 1; transform: translate(-50%, 22px) scale(1); }
+/* Navigation, the same as the case studies' section nav: number + label,
+   muted; the current one (and the one under the pointer) larger and darker. */
+.pgs-rail { position: absolute; top: 50%; font-size: 15px; line-height: 1; pointer-events: auto; transform: translateY(-50%);
+  transition: opacity .6s ${EASE}, transform .9s ${EASE}; }
+.pgs-rail.works { left: 26px; }
+.pgs-rail.media { right: 26px; }
+.pgs-rail.is-off { opacity: 0; pointer-events: none; transform: translate(-14px, -50%); }
+.pgs-rail.media.is-off { transform: translate(14px, -50%); }
+.pgs-rail ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.pgs-rail li { margin: 0; padding: 0; max-height: 34px; transition: max-height .8s ${EASE}, opacity .5s ${EASE}; }
+.pgs-rail li.is-out { max-height: 0; opacity: 0; pointer-events: none; }
+.pgs-rail button { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 10px; height: 32px;
+  padding: 0 10px 0 0; color: var(--pgs-muted); white-space: nowrap; transition: color .5s ${EASE};
+  text-shadow: 0 0 3px var(--pgs-bg), 0 0 10px var(--pgs-bg), 0 0 18px var(--pgs-bg); }
+.pgs-rail button:hover, .pgs-rail button.is-active { color: var(--pgs-fg); }
+.pgs-rail button:focus-visible { outline: 1px solid var(--pgs-fg); outline-offset: 2px; border-radius: 4px; }
+.pgs-rail .n { display: inline-block; min-width: 1.3em; font-variant-numeric: tabular-nums; opacity: .7; transform-origin: 0 55%;
+  transition: transform .9s ${EASE}, opacity .5s ${EASE}; }
+.pgs-rail .t { display: inline-block; transform-origin: 0 55%; transition: transform .9s ${EASE}; }
+.pgs-rail button.is-active .n, .pgs-rail button:hover .n { transform: scale(1.2); opacity: 1; }
+.pgs-rail button.is-active .t, .pgs-rail button:hover .t { transform: scale(1.2); }
+@media (max-width: 1199.98px) {
+  .pgs-rail.works { display: none; }                 /* like the section nav: desktop only */
+  .pgs-rail.media { top: auto; bottom: var(--pgs-pad); right: var(--pgs-pad); transform: none; font-size: 13px; }
+  .pgs-rail.media.is-off { transform: translateY(14px); }
+  .pgs-rail.media button { height: 26px; }
+}
+
+/* The site's cursor ring (same spring, offset and look as on the other
+   pages); over a work it opens into a pill with the work's title. */
+.pgs-cursor { position: fixed; left: 0; top: 0; z-index: 1000; height: 28px; width: 28px; border-radius: 24px; pointer-events: none;
+  box-shadow: inset 0 0 0 1px rgb(130, 130, 130); mix-blend-mode: difference; color: #fff; opacity: 0;
+  display: flex; align-items: center; overflow: hidden; white-space: nowrap;
+  font-family: "Space Mono", monospace; font-size: 11px; letter-spacing: .02em; text-transform: uppercase;
+  transition: width .55s ${EASE}, opacity .3s ${EASE}; }
+.pgs-cursor span { padding: 0 12px; opacity: 0; transition: opacity .35s ${EASE}; }
+.pgs-cursor.is-pill span { opacity: 1; transition-delay: .08s; }
+.pgs.has-cursor .pgs-card { cursor: none; }
 
 .pgs-info { position: absolute; left: var(--pgs-pad); top: 50%; width: min(320px, 70vw); transform: translateY(calc(-50% + 16px));
   opacity: 0; pointer-events: none; transition: opacity .6s ${EASE}, transform .9s ${EASE}; }
@@ -124,6 +170,120 @@ import { RenderTarget } from "framer"
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const pad2 = (n) => String(n).padStart(2, "0");
 
+  // ---- Glass print (WebGL, once per work)
+  const VS = "attribute vec2 p; varying vec2 v; void main(){ v = p * .5 + .5; gl_Position = vec4(p, 0., 1.); }";
+  const FS = `precision highp float;
+varying vec2 v;
+uniform sampler2D img; uniform vec2 res; uniform vec4 rect; uniform float seed;
+float h(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+  return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+float fbm(vec2 p){ float a = .5, s = 0.; for (int i = 0; i < 4; i++) { s += a * n(p); p *= 2.07; a *= .5; } return s; }
+vec3 tex(vec2 q){ return texture2D(img, clamp(q, .001, .999)).rgb; }
+float lum(vec3 c){ return dot(c, vec3(.299, .587, .114)); }
+void main(){
+  vec2 px = v * res; px.y = res.y - px.y;
+  vec2 size = rect.zw - rect.xy; float S = min(size.x, size.y);
+  vec2 q = (px - rect.xy) / size;
+  float de = min(min(px.x - rect.x, rect.z - px.x), min(px.y - rect.y, rect.w - px.y)); // px from the edge, <0 outside
+  float edge = exp(-max(de, 0.) / (S * .045));
+  // refraction: slow warp in the glass, bending inward near the edges
+  vec2 warp = (vec2(fbm(q * 2.6 + seed), fbm(q * 2.6 + seed + 9.1)) - .5) * .018;
+  warp += (q - .5) * -edge * .035;
+  // frosted diffusion: stochastic taps, radius varies across the sheet
+  float frost = (.0022 + .0038 * fbm(q * 5. + seed * 1.7)) * (1. + edge * 1.6);
+  float ca = .0025 + edge * .006;
+  vec3 col = vec3(0.);
+  for (int i = 0; i < 18; i++) {
+    float fi = float(i);
+    float a = fi * 2.39996 + h(px + fi) * 6.283;
+    float r = sqrt((fi + .5) / 18.) * frost;
+    vec2 o = vec2(cos(a), sin(a)) * r * vec2(1., size.x / size.y);
+    vec2 u = q + warp + o;
+    vec2 dir = (u - .5);
+    col += vec3(tex(u + dir * ca).r, tex(u).g, tex(u - dir * ca).b);
+  }
+  col /= 18.;
+  // halation: bright parts bloom warm into the glass
+  vec3 bloom = vec3(0.);
+  for (int i = 0; i < 16; i++) {
+    float fi = float(i); float a = fi * 2.39996; float r = (.02 + .07 * sqrt(fi / 16.));
+    vec3 c = tex(q + warp + vec2(cos(a), sin(a)) * r * vec2(1., size.x / size.y));
+    bloom += c * smoothstep(.68, 1., lum(c));
+  }
+  bloom /= 16.;
+  vec3 tint = vec3(1., .76, .64);
+  col += bloom * tint * .3;
+  // milky glass, fine grain
+  col = mix(col, vec3(1.), .035 + edge * .08);
+  col += (h(px + seed) - .5) * .04;
+  // bevelled rim: a bright line on the edge, a faint darker line inside it
+  float rim = smoothstep(2.2, 0., abs(de - 1.)) * .5 + smoothstep(7., 2., de) * smoothstep(1., 3., de) * -.05;
+  col += rim;
+  float inside = step(0., de);
+  // outside the sheet: only the halation spilling past the edge
+  vec2 qc = clamp(q, 0., 1.);
+  vec3 near = vec3(0.);
+  for (int i = 0; i < 8; i++) { float a = float(i) * .785; near += tex(qc + vec2(cos(a), sin(a)) * .03); }
+  near /= 8.;
+  float spill = exp(-max(-de, 0.) / (S * .03)) * smoothstep(.62, 1., lum(near)) * (.6 + .4 * n(qc * 9. + seed));
+  vec3 glow = near * tint;
+  gl_FragColor = inside > .5 ? vec4(clamp(col, 0., 1.), 1.) : vec4(glow, spill * .3);
+}`;
+  let baker = null;
+  function getBaker() {
+    if (baker !== null) return baker;
+    try {
+      const cv = document.createElement("canvas");
+      const gl = cv.getContext("webgl", { premultipliedAlpha: false, preserveDrawingBuffer: true, antialias: false });
+      if (!gl) return (baker = false);
+      const sh = (t, src) => { const o = gl.createShader(t); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
+      const pr = gl.createProgram();
+      gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr);
+      gl.useProgram(pr);
+      const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+      const loc = gl.getAttribLocation(pr, "p"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+      const tx = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tx);
+      [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]
+        .forEach(([k, val]) => gl.texParameteri(gl.TEXTURE_2D, k, val));
+      const U = (k) => gl.getUniformLocation(pr, k);
+      const u = { res: U("res"), rect: U("rect"), seed: U("seed") };
+      const scratch = document.createElement("canvas");
+      // returns a canvas with the glass print; margin = halation room around the sheet
+      baker = (img, seed) => {
+        const iw = img.naturalWidth, ih = img.naturalHeight;
+        const long = 900, k = long / Math.max(iw, ih);
+        const w = Math.round(iw * k), hh = Math.round(ih * k), m = Math.round(Math.min(w, hh) * 0.09);
+        // texture at a modest size keeps the upload fast
+        scratch.width = w; scratch.height = hh;
+        scratch.getContext("2d").drawImage(img, 0, 0, w, hh);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, scratch);
+        cv.width = w + m * 2; cv.height = hh + m * 2;
+        gl.viewport(0, 0, cv.width, cv.height);
+        gl.uniform2f(u.res, cv.width, cv.height);
+        gl.uniform4f(u.rect, m, m, m + w, m + hh);
+        gl.uniform1f(u.seed, seed);
+        gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+        gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ZERO);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        const out = document.createElement("canvas");
+        out.width = cv.width; out.height = cv.height;
+        out.getContext("2d").drawImage(cv, 0, 0);
+        return { canvas: out, marginX: m / w, marginY: m / hh };
+      };
+    } catch (e) { baker = false; }
+    return baker;
+  }
+
+  // The site's cursor spring (exact damped spring, same as js/main.js)
+  function springStep(d, v, dt, k, c, m) {
+    const a = c / m, w2 = k / m, disc = a * a - 4 * w2;
+    if (disc > 1e-6) { const s = Math.sqrt(disc), r1 = (-a + s) / 2, r2 = (-a - s) / 2; const A = (v - r2 * d) / (r1 - r2), B = d - A;
+      const e1 = Math.exp(r1 * dt), e2 = Math.exp(r2 * dt); return [A * e1 + B * e2, A * r1 * e1 + B * r2 * e2]; }
+    const r = -a / 2, C2 = v - r * d, e = Math.exp(r * dt); return [e * (d + C2 * dt), e * (r * (d + C2 * dt) + C2)];
+  }
+
   function colorsFrom(el) {
     const parse = (c) => { const m = c && c.match(/[\d.]+/g); return m ? { r: +m[0], g: +m[1], b: +m[2], a: m[3] === undefined ? 1 : +m[3] } : null; };
     let bg = null;
@@ -152,6 +312,15 @@ import { RenderTarget } from "framer"
     sticky.append(scene, ui); root.appendChild(sticky); host.appendChild(root);
 
     // ---- Cards
+    const printQueue = [];
+    let printing = false;
+    const queuePrint = (fn) => {
+      printQueue.push(fn);
+      if (printing) return;
+      printing = true;
+      const next = () => { const f = printQueue.shift(); if (!f) { printing = false; return; } f(); setTimeout(next, 30); };
+      setTimeout(next, 60);
+    };
     const cards = items.map((it, i) => {
       const fig = document.createElement("figure");
       fig.className = "pgs-card";
@@ -159,12 +328,30 @@ import { RenderTarget } from "framer"
       fig.setAttribute("tabindex", "0");
       fig.setAttribute("aria-label", it.title);
       const img = document.createElement("img");
+      img.crossOrigin = "anonymous";   // lets WebGL read it for the glass print
       img.src = it.src; img.alt = it.title; img.decoding = "async"; img.draggable = false;
-      fig.appendChild(img);
+      const sheen = document.createElement("div"); sheen.className = "pgs-sheen";
+      fig.append(img, sheen);
       scene.appendChild(fig);
       const ratio = it.w && it.h ? it.w / it.h : 1.3;
       const c = { el: fig, img, it, i, ratio, s: null, hover: 0 };
-      if (!it.w) img.addEventListener("load", () => { c.ratio = img.naturalWidth / img.naturalHeight || 1.3; layout(); }, { once: true });
+      const onLoad = () => {
+        if (!it.w) { c.ratio = img.naturalWidth / img.naturalHeight || 1.3; layout(); }
+        const bake = getBaker();
+        if (!bake) return;
+        // print the glass one work at a time, between frames
+        queuePrint(() => {
+          try {
+            const g = bake(img, i * 3.17 + 1);
+            g.canvas.className = "pgs-print";
+            g.canvas.style.left = `${-g.marginX * 100}%`; g.canvas.style.top = `${-g.marginY * 100}%`;
+            g.canvas.style.width = `${(1 + 2 * g.marginX) * 100}%`; g.canvas.style.height = `${(1 + 2 * g.marginY) * 100}%`;
+            fig.insertBefore(g.canvas, sheen);
+            fig.classList.add("has-print");
+          } catch (e) { /* image not readable (CORS): keep the CSS frost */ }
+        });
+      };
+      if (img.complete && img.naturalWidth) onLoad(); else img.addEventListener("load", onLoad, { once: true });
       return c;
     });
 
@@ -173,28 +360,40 @@ import { RenderTarget } from "framer"
     const glassBtn = (cls, html, label) => { const b = el("button", cls || "", html); b.type = "button"; if (label) b.setAttribute("aria-label", label); return b; };
 
     const left = el("div", "pgs-bar left");
-    const leftOverview = el("div", "pgs-set");
-    const modeLabel = el("span", "pgs-text", "Overview");
-    leftOverview.appendChild(modeLabel);
     const leftDetail = el("div", "pgs-set is-off");
     const backBtn = glassBtn("pgs-icon", ICONS.back, "Back to all works");
     const titleTag = el("span", "pgs-text pgs-title", "");
     leftDetail.append(backBtn, titleTag);
     const leftWrap = el("div", "pgs-row"); leftWrap.style.position = "relative";
-    leftWrap.append(leftOverview, leftDetail);
+    leftWrap.append(leftDetail);
     leftDetail.style.position = "absolute"; leftDetail.style.left = "0"; leftDetail.style.bottom = "0";
     left.appendChild(leftWrap);
 
     const right = el("div", "pgs-bar right");
-    const filterSet = el("div", "pgs-set pgs-filters");
+    // rails: works on the left, mediums on the right (numbers are counts)
+    const railBtn = (num, text, title) => {
+      const li = el("li"); const b = el("button", "", `<span class="n"></span><span class="t"></span>`);
+      b.type = "button"; b.firstChild.textContent = num; b.lastChild.textContent = text; if (title) b.title = title;
+      li.appendChild(b); return [li, b];
+    };
+    const worksRail = el("nav", "pgs-rail works"); worksRail.setAttribute("aria-label", "Works");
+    const worksList = el("ol"); worksRail.appendChild(worksList);
+    const workBtns = cards.map((c, i) => {
+      const [li, b] = railBtn(pad2(i + 1), c.it.title);
+      b.addEventListener("click", () => jumpTo(c));
+      worksList.appendChild(li); return b;
+    });
+    const mediaRail = el("nav", "pgs-rail media"); mediaRail.setAttribute("aria-label", "Filter by medium");
+    const mediaList = el("ol"); mediaRail.appendChild(mediaList);
     const media = ["All", ...new Set(items.map((it) => it.medium).filter(Boolean))];
     let filter = "All";
     const chips = media.map((m) => {
       const n = m === "All" ? items.length : items.filter((it) => it.medium === m).length;
-      const b = glassBtn("pgs-pill pgs-chip" + (m === "All" ? " is-on" : ""), `${m}<sup>${n}</sup>`);
+      const [li, b] = railBtn(pad2(n), m);
+      b.classList.toggle("is-active", m === "All");
       b.setAttribute("aria-pressed", m === "All" ? "true" : "false");
       b.addEventListener("click", () => setFilter(m));
-      filterSet.appendChild(b);
+      mediaList.appendChild(li);
       return b;
     });
     const detailSet = el("div", "pgs-set is-off");
@@ -206,13 +405,17 @@ import { RenderTarget } from "framer"
     detailSet.append(infoBtn, prevBtn, counter, nextBtn, closeBtn);
     const rightWrap = el("div", ""); rightWrap.style.position = "relative";
     detailSet.style.position = "absolute"; detailSet.style.right = "0"; detailSet.style.bottom = "0";
-    rightWrap.append(filterSet, detailSet);
+    rightWrap.append(detailSet);
     right.appendChild(rightWrap);
 
-    const label = el("span", "pgs-label", "");
     const hint = el("span", "pgs-text pgs-hint", "Scroll to browse");
     const info = el("div", "pgs-info", "<h4></h4><dl><dt>Medium</dt><dd data-k=\"medium\"></dd><dt>Work</dt><dd data-k=\"n\"></dd></dl>");
-    ui.append(left, right, label, hint, info);
+    ui.append(worksRail, mediaRail, left, right, hint, info);
+    // the site's cursor ring (desktop pointers only, like the rest of the site)
+    const fine = window.matchMedia("(hover: hover) and (pointer: fine)");
+    const ring = el("div", "pgs-cursor", "<span></span>");
+    ring.setAttribute("aria-hidden", "true");
+    if (fine.matches) { document.body.appendChild(ring); root.classList.add("has-cursor"); }
 
     // ---- Colors follow the page (light / dark)
     const applyColors = () => {
@@ -229,7 +432,7 @@ import { RenderTarget } from "framer"
     let p = 0, pGoal = 0;             // stack position (index), eased
     let mode = "stack", current = 0, cur = 0;   // detail index (rank in visible), eased
     let hovered = null, pointer = { x: 0, y: 0, in: false };
-    let raf = 0, last = 0, interacted = false;
+    let raf = 0, last = 0, interacted = false, railAt = null;
 
     function layout() {
       const r = sticky.getBoundingClientRect();
@@ -252,7 +455,7 @@ import { RenderTarget } from "framer"
       // fit odd ratios: very wide works get a little shorter
       const k = Math.min(1, (cardH * 1.55) / w);
       const sx = portrait ? W * 0.1 : W * 0.085, sy = portrait ? H * 0.075 : H * 0.085, sz = cardH * 0.5;
-      const ox = portrait ? -W * 0.04 : -W * 0.14, oy = portrait ? H * 0.14 : H * 0.15;
+      const ox = portrait ? -W * 0.04 : W >= 1200 ? -W * 0.08 : -W * 0.14, oy = portrait ? H * 0.14 : H * 0.15;
       const fogFar = clamp((d - 3) / 6, 0, 0.92);
       const gone = clamp(-d - 0.6, 0, 1);              // planes you've walked past slide away
       return {
@@ -329,14 +532,16 @@ import { RenderTarget } from "framer"
         c.el.style.opacity = s.o.toFixed(3);
         c.el.style.setProperty("--fog", s.fog.toFixed(3));
         c.el.style.setProperty("--clear", s.clear.toFixed(3));
+        // sheen slides with the sheet's turn and place on screen
+        c.el.style.setProperty("--sheen", `${(50 + s.ry * 1.6 + (s.x / (W || 1)) * 60).toFixed(1)}%`);
         c.el.style.visibility = s.o < 0.01 ? "hidden" : "visible";
         c.el.style.pointerEvents = r === undefined || s.o < 0.3 ? "none" : "auto";
         // planes nearer the viewer draw on top
         c.el.style.zIndex = String(Math.round(5000 + s.z));
       }
-      if (hovered && mode === "stack") {
-        label.style.left = `${pointer.x}px`; label.style.top = `${pointer.y}px`;
-      }
+      // rails follow the work you're on
+      const at = mode === "detail" ? visible[current] : visible[Math.round(p)];
+      if (at !== railAt) { railAt = at; workBtns.forEach((b, i) => { const on = cards[i] === at; b.classList.toggle("is-active", on); if (on) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); }); }
       if (moving) wake();
     }
     function wake() { if (!raf) raf = requestAnimationFrame(frame); }
@@ -347,10 +552,41 @@ import { RenderTarget } from "framer"
     const setHover = (c) => {
       if (hovered === c) return;
       hovered = c;
-      label.textContent = c ? c.it.title : "";
-      label.classList.toggle("is-on", !!c && mode === "stack" && !!c.it.title);
+      setRing(c && mode === "stack" ? c.it.title : "");
       wake();
     };
+    // ---- Cursor ring: same spring and offset as the site's (js/main.js)
+    const RING = { k: 808, c: 100, m: 0.2, size: 28, ox: 20, oy: 20 };
+    let rx = 0, ry = 0, rvx = 0, rvy = 0, rtx = 0, rty = 0, ringOn = false, ringRaf = 0, ringLast = 0;
+    const ringText = ring.firstChild;
+    function setRing(text) {
+      if (text) {
+        ringText.textContent = text;
+        ring.classList.add("is-pill");
+        ring.style.width = `${Math.ceil(ringText.scrollWidth) + 2}px`;
+      } else {
+        ring.classList.remove("is-pill");
+        ring.style.width = `${RING.size}px`;
+      }
+    }
+    const ringLoop = (now) => {
+      const dt = Math.min((now - ringLast) / 1000, 0.1); ringLast = now;
+      [rx, rvx] = springStep(rx - rtx, rvx, dt, RING.k, RING.c, RING.m); rx += rtx;
+      [ry, rvy] = springStep(ry - rty, rvy, dt, RING.k, RING.c, RING.m); ry += rty;
+      ring.style.transform = `translate3d(${rx}px, ${ry}px, 0)`;
+      if (Math.abs(rx - rtx) + Math.abs(ry - rty) < 0.05 && Math.abs(rvx) + Math.abs(rvy) < 0.05) { ringRaf = 0; return; }
+      ringRaf = requestAnimationFrame(ringLoop);
+    };
+    const onRingMove = (e) => {
+      rtx = e.clientX + RING.ox; rty = e.clientY - RING.size / 2 + RING.oy;
+      if (!ringOn) { rx = rtx; ry = rty; rvx = rvy = 0; ringOn = true; ring.style.opacity = 1; ring.style.transform = `translate3d(${rx}px, ${ry}px, 0)`; }
+      if (!ringRaf) { ringLast = performance.now(); ringRaf = requestAnimationFrame(ringLoop); }
+    };
+    const onRingLeave = () => { ringOn = false; ring.style.opacity = 0; setRing(""); };
+    if (fine.matches) {
+      sticky.addEventListener("mousemove", onRingMove, { passive: true });
+      sticky.addEventListener("mouseleave", onRingLeave);
+    }
     cards.forEach((c) => {
       c.el.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") setHover(c); });
       c.el.addEventListener("pointerleave", () => { if (hovered === c) setHover(null); });
@@ -361,6 +597,13 @@ import { RenderTarget } from "framer"
       const r = sticky.getBoundingClientRect(); pointer.x = e.clientX - r.left; pointer.y = e.clientY - r.top; if (hovered) wake();
     });
 
+    function jumpTo(c) {
+      const r = visible.indexOf(c);
+      if (r < 0) return;
+      if (mode === "detail") { go(r); return; }
+      const y = window.scrollY + root.getBoundingClientRect().top + r * step;
+      if (opts.scrollTo) opts.scrollTo(y); else window.scrollTo(0, y);
+    }
     function onCard(c) {
       const r = visible.indexOf(c);
       if (r < 0) return;
@@ -373,8 +616,10 @@ import { RenderTarget } from "framer"
       if (m === filter) return;
       const anchor = visible[Math.round(p)];
       filter = m;
-      chips.forEach((b, i) => { const on = media[i] === m; b.classList.toggle("is-on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); });
+      chips.forEach((b, i) => { const on = media[i] === m; b.classList.toggle("is-active", on); b.setAttribute("aria-pressed", on ? "true" : "false"); });
       visible = cards.filter((c) => m === "All" || c.it.medium === m);
+      workBtns.forEach((b, i) => b.parentElement.classList.toggle("is-out", !visible.includes(cards[i])));
+      railAt = null;
       // keep your place: jump to the same work if it's still there, else the start
       const keep = Math.max(0, visible.indexOf(anchor));
       layout();
@@ -387,10 +632,10 @@ import { RenderTarget } from "framer"
     // ---- Detail
     function setDetailUI(on) {
       root.classList.toggle("is-detail", on);
-      leftOverview.classList.toggle("is-off", on); leftDetail.classList.toggle("is-off", !on);
-      filterSet.classList.toggle("is-off", on); detailSet.classList.toggle("is-off", !on);
+      leftDetail.classList.toggle("is-off", !on);
+      mediaRail.classList.toggle("is-off", on); detailSet.classList.toggle("is-off", !on);
       hint.classList.toggle("is-off", on || interacted);
-      label.classList.remove("is-on");
+      setRing("");
     }
     function updateDetailText() {
       const c = visible[current];
@@ -473,7 +718,8 @@ import { RenderTarget } from "framer"
 
     return {
       destroy() {
-        cancelAnimationFrame(raf); clearInterval(colorTimer); ro.disconnect();
+        cancelAnimationFrame(raf); cancelAnimationFrame(ringRaf); clearInterval(colorTimer); ro.disconnect();
+        ring.remove();
         window.removeEventListener("scroll", onScroll); window.removeEventListener("keydown", onKey);
         if (mode === "detail" && opts.lock) opts.lock(false);
         root.remove();
