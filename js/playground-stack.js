@@ -37,7 +37,7 @@
    thin side faces give it its thickness. */
 .pgs-face { position: absolute; inset: 0; transform: translateZ(var(--half)); backface-visibility: hidden; pointer-events: none; }
 .pgs-back { background: color-mix(in srgb, var(--pgs-bg) 6%, transparent);
-  -webkit-backdrop-filter: blur(16px) saturate(1.25); backdrop-filter: blur(16px) saturate(1.25); }
+  -webkit-backdrop-filter: blur(22px) saturate(1.25); backdrop-filter: blur(22px) saturate(1.25); }
 .pgs-card img { display: block; width: 100%; height: 100%; object-fit: cover; user-select: none; -webkit-user-drag: none;
   opacity: calc(0.8 + 0.2 * var(--clear, 0)); transition: filter .9s ${EASE}; }
 /* the glass print of the work (WebGL), a little larger than the pane so the halation can spill past its edges */
@@ -199,7 +199,7 @@ void main(){
   warp += (q - .5) * -edge * .018;
   vec3 sharp = tex(q + warp);
   // satin frost: a small stochastic diffusion, dispersing only near the edges
-  float r0 = (.0016 + .0012 * fbm(q * 6. + seed * 1.7)) * (1. + fade * 2.4);
+  float r0 = (.0016 + .0012 * fbm(q * 6. + seed * 1.7)) * (1. + fade * 3.6);
   float ca = edge * .004;
   vec3 diff = vec3(0.);
   for (int i = 0; i < 14; i++) {
@@ -239,7 +239,7 @@ void main(){
   col = mix(col, clamp(col * 1.35 + .05, 0., 1.), bevel * .75);
   col *= 1. - .07 * smoothstep(1.5, 0., abs(de - 4.));
   // translucency: lights let a little more through than darks
-  float alpha = (.92 + .06 * (1. - lum(col))) * (1. - .42 * fade);
+  float alpha = (.92 + .06 * (1. - lum(col))) * (1. - .62 * fade);
   alpha = max(alpha, bevel * .85);   // the polished edge stays crisp
   // outside the slab: only the scattered light of bright, saturated colours near the edge
   vec2 qc = clamp(q, 0., 1.);
@@ -496,12 +496,12 @@ void main(){
       const k = Math.min(1, (cardH * 1.55) / w);
       const sx = portrait ? W * 0.1 : W * 0.085, sy = portrait ? H * 0.075 : H * 0.085, sz = cardH * 0.5;
       const ox = portrait ? -W * 0.04 : -W * 0.14, oy = portrait ? H * 0.14 : H * 0.15;
-      const fogFar = clamp((d - 3.5) / 7, 0, 0.8);
+      const fogFar = clamp((d - 4) / 8, 0, 0.65);
       const gone = clamp(-d - 0.6, 0, 1);              // planes you've walked past slide away
       return {
         x: ox + d * sx - gone * W * 0.25, y: oy - d * sy + gone * H * 0.2, z: -d * sz + gone * 300,
         ry: portrait ? -15 : -20, rx: 3, s: k,
-        fog: Math.max(fogFar, d < 0 ? clamp(-d * 0.25, 0, 0.85) : 0), o: 1 - clamp(-d - 1.1, 0, 1),
+        fog: Math.max(fogFar, d < 0 ? clamp(-d * 0.2, 0, 0.7) : 0), o: 1 - clamp(-d - 1.1, 0, 1),
       };
     }
 
@@ -515,7 +515,7 @@ void main(){
       return {
         x: Math.sign(e) * Math.pow(ae, 0.85) * gap, y: portrait ? -H * 0.03 : -H * 0.02, z: -ae * 320,
         ry: clamp(e, -1.4, 1.4) * -34, rx: 0, s,
-        fog: clamp(ae - 0.15, 0, 0.9) * 0.4, o: clamp(1.6 - ae, 0, 1),
+        fog: clamp(ae - 0.15, 0, 0.9) * 0.3, o: clamp(1.6 - ae, 0, 1),
       };
     }
 
@@ -554,7 +554,7 @@ void main(){
           goal = stackPose(r - p, c);
           c.hover = lerp(c.hover, hovered === c ? 1 : 0, quick);
           goal.y -= c.hover * cardH * 0.08; goal.z += c.hover * 40;
-          if (hovered && hovered !== c) goal.fog = Math.min(1, goal.fog + 0.08);
+          if (hovered && hovered !== c) goal.fog = Math.min(1, goal.fog + 0.06);
         }
         goal.clear = mode === "detail" ? (r === current ? 1 : 0) : (r === undefined ? 0 : c.hover);
         if (!c.s) c.s = { ...goal };
