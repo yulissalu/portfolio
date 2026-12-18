@@ -9,17 +9,15 @@ import { RenderTarget } from "framer"
 
 // Playground: a 3D stack of the archived works, each one a sheet of frosted glass.
 //
-// Overview: the works stand in a receding diagonal line of glass sheets.
+// Overview: the works stand in a receding diagonal line of thin glass panes.
 // Scrolling the page walks through the stack (the stage is sticky, so the
 // site's own smooth scroll drives it); every sheet eases toward its place with
 // the same honey easing as the home-page pills. Each work is printed into its
 // sheet once, in WebGL: frosted diffusion with fine grain, a slow refractive
-// warp, stronger bending and chromatic fringing toward the edges, a bevelled
-// rim, and halation (bright areas bloom warmly into the glass and spill past
+// warp, stronger bending and chromatic fringing toward the edges, and halation (bright areas bloom warmly into the glass and spill past
 // its edges). A light sheen slides across each sheet as it turns.
 // Navigation matches the case studies' section nav: the works listed down the
-// left (number + title, the current one larger and darker) and the mediums
-// down the right. The site's cursor ring follows the pointer and opens into a
+// bottom right (number + title, the current one larger and darker). The site's cursor ring follows the pointer and opens into a
 // pill with the work's title on hover.
 // Detail: clicking a sheet flies it flat into the middle and clears the glass,
 // sized to its own aspect ratio and the window. Arrows, swipes, the wheel or the
@@ -43,26 +41,35 @@ import { RenderTarget } from "framer"
 
 /* Works: frosted glass panes. A little of what's behind shows through,
    blurred; the one you hover or open turns clear. */
-.pgs-card { position: absolute; left: 50%; top: 50%; margin: 0; cursor: pointer; transform-style: flat;
-  backface-visibility: hidden; will-change: transform, opacity; -webkit-tap-highlight-color: transparent;
-  outline: 1px solid transparent; /* smoother edges on tilted planes */
-  background: color-mix(in srgb, var(--pgs-bg) 22%, transparent);
+.pgs-card { position: absolute; left: 50%; top: 50%; margin: 0; cursor: pointer; transform-style: preserve-3d;
+  will-change: transform; -webkit-tap-highlight-color: transparent; --half: 4px; }
+/* Each work is a thin pane of glass: the front face carries the work, four
+   thin side faces give it its thickness. */
+.pgs-face { position: absolute; inset: 0; transform: translateZ(var(--half)); backface-visibility: hidden; pointer-events: none; }
+.pgs-back { background: color-mix(in srgb, var(--pgs-bg) 22%, transparent);
   -webkit-backdrop-filter: blur(16px) saturate(1.25); backdrop-filter: blur(16px) saturate(1.25); }
 .pgs-card img { display: block; width: 100%; height: 100%; object-fit: cover; user-select: none; -webkit-user-drag: none;
   opacity: calc(0.8 + 0.2 * var(--clear, 0)); transition: filter .9s ${EASE}; }
-/* the glass print of the work (WebGL), a little larger than the sheet so the halation can spill past its edges */
-.pgs-print { position: absolute; pointer-events: none; opacity: calc(1 - var(--clear, 0)); }
+/* the glass print of the work (WebGL), a little larger than the pane so the halation can spill past its edges */
+.pgs-print { position: absolute; pointer-events: none; opacity: calc(.94 * (1 - var(--clear, 0))); transform: translateZ(var(--half)); }
 .pgs-card.has-print img { opacity: var(--clear, 0); }
-.pgs-card.has-print { background: color-mix(in srgb, var(--pgs-bg) 10%, transparent); }
-/* sheen: a soft band of light that slides across the sheet as it turns */
-.pgs-sheen { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: soft-light; opacity: calc(.9 * (1 - var(--clear, 0)));
-  background: linear-gradient(105deg, transparent 30%, rgba(255,255,255,.55) 46%, rgba(255,255,255,.15) 52%, transparent 66%);
+/* sheen: a soft band of light that slides across the pane as it turns */
+.pgs-sheen { opacity: calc(1 - var(--clear, 0));   /* no blend mode: it would flatten the pane's 3D */
+  background: linear-gradient(105deg, transparent 30%, rgba(255,255,255,.2) 46%, rgba(255,255,255,.06) 52%, transparent 66%);
   background-size: 260% 100%; background-position: var(--sheen, 50%) 0; }
-.pgs-card:not(.has-print)::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: calc(1 - var(--clear, 0));
+.pgs-frost { opacity: calc(1 - var(--clear, 0));
   background: linear-gradient(115deg, transparent 35%, color-mix(in srgb, var(--pgs-bg) 38%, transparent) 100%),
-    linear-gradient(180deg, color-mix(in srgb, #fff 14%, transparent), transparent 40%);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, #fff 32%, transparent); }
-.pgs-card::after { content: ""; position: absolute; inset: 0; background: var(--pgs-bg); opacity: var(--fog, 0); pointer-events: none; }
+    linear-gradient(180deg, color-mix(in srgb, #fff 14%, transparent), transparent 40%); }
+.pgs-card.has-print .pgs-frost { display: none; }
+.pgs-fog { background: var(--pgs-bg); opacity: var(--fog, 0); transform: translateZ(calc(var(--half) + .5px)); }
+/* the pane's thickness: glass edges, the pale green-grey of real float glass */
+.pgs-edge { position: absolute; pointer-events: none; backface-visibility: visible; opacity: calc(.9 * (1 - var(--fog, 0)));
+  background: linear-gradient(var(--d, 90deg), color-mix(in srgb, #6f8682 85%, var(--pgs-bg)), color-mix(in srgb, #b4c6c1 85%, var(--pgs-bg)) 35%,
+    color-mix(in srgb, #f1f6f4 90%, var(--pgs-bg)) 58%, color-mix(in srgb, #879c97 85%, var(--pgs-bg))); }
+.pgs-edge.t { left: 0; top: 0; width: 100%; height: calc(var(--half) * 2); transform-origin: 50% 0; transform: translateZ(calc(var(--half) * -1)) rotateX(90deg); --d: 180deg; }
+.pgs-edge.b { left: 0; bottom: 0; width: 100%; height: calc(var(--half) * 2); transform-origin: 50% 100%; transform: translateZ(calc(var(--half) * -1)) rotateX(-90deg); --d: 0deg; }
+.pgs-edge.l { left: 0; top: 0; width: calc(var(--half) * 2); height: 100%; transform-origin: 0 50%; transform: translateZ(calc(var(--half) * -1)) rotateY(-90deg); --d: 90deg; }
+.pgs-edge.r { right: 0; top: 0; width: calc(var(--half) * 2); height: 100%; transform-origin: 100% 50%; transform: translateZ(calc(var(--half) * -1)) rotateY(90deg); --d: 270deg; }
 .pgs.is-detail .pgs-card { cursor: default; }
 .pgs.is-detail .pgs-card.is-side { cursor: pointer; }
 .pgs.is-info .pgs-card.is-current img { filter: blur(26px) saturate(.6); }
@@ -105,12 +112,9 @@ import { RenderTarget } from "framer"
 
 /* Navigation, the same as the case studies' section nav: number + label,
    muted; the current one (and the one under the pointer) larger and darker. */
-.pgs-rail { position: absolute; top: 50%; font-size: 15px; line-height: 1; pointer-events: auto; transform: translateY(-50%);
+.pgs-rail { position: absolute; right: 26px; bottom: var(--pgs-pad); font-size: 15px; line-height: 1; pointer-events: auto;
   transition: opacity .6s ${EASE}, transform .9s ${EASE}; }
-.pgs-rail.works { left: 26px; }
-.pgs-rail.media { right: 26px; }
-.pgs-rail.is-off { opacity: 0; pointer-events: none; transform: translate(-14px, -50%); }
-.pgs-rail.media.is-off { transform: translate(14px, -50%); }
+.pgs.is-detail .pgs-rail { transform: translateY(-58px); }   /* make room for the controls below */
 .pgs-rail ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
 .pgs-rail li { margin: 0; padding: 0; max-height: 34px; transition: max-height .8s ${EASE}, opacity .5s ${EASE}; }
 .pgs-rail li.is-out { max-height: 0; opacity: 0; pointer-events: none; }
@@ -124,12 +128,7 @@ import { RenderTarget } from "framer"
 .pgs-rail .t { display: inline-block; transform-origin: 0 55%; transition: transform .9s ${EASE}; }
 .pgs-rail button.is-active .n, .pgs-rail button:hover .n { transform: scale(1.2); opacity: 1; }
 .pgs-rail button.is-active .t, .pgs-rail button:hover .t { transform: scale(1.2); }
-@media (max-width: 1199.98px) {
-  .pgs-rail.works { display: none; }                 /* like the section nav: desktop only */
-  .pgs-rail.media { top: auto; bottom: var(--pgs-pad); right: var(--pgs-pad); transform: none; font-size: 13px; }
-  .pgs-rail.media.is-off { transform: translateY(14px); }
-  .pgs-rail.media button { height: 26px; }
-}
+@media (max-width: 1199.98px) { .pgs-rail { display: none; } }   /* like the section nav: desktop only */
 
 /* The site's cursor ring (same spring, offset and look as on the other
    pages); over a work it opens into a pill with the work's title. */
@@ -218,8 +217,6 @@ void main(){
   col = mix(col, vec3(1.), .035 + edge * .08);
   col += (h(px + seed) - .5) * .04;
   // bevelled rim: a bright line on the edge, a faint darker line inside it
-  float rim = smoothstep(2.2, 0., abs(de - 1.)) * .5 + smoothstep(7., 2., de) * smoothstep(1., 3., de) * -.05;
-  col += rim;
   float inside = step(0., de);
   // outside the sheet: only the halation spilling past the edge
   vec2 qc = clamp(q, 0., 1.);
@@ -330,8 +327,12 @@ void main(){
       const img = document.createElement("img");
       img.crossOrigin = "anonymous";   // lets WebGL read it for the glass print
       img.src = it.src; img.alt = it.title; img.decoding = "async"; img.draggable = false;
-      const sheen = document.createElement("div"); sheen.className = "pgs-sheen";
-      fig.append(img, sheen);
+      const face = (cls) => { const d = document.createElement("div"); d.className = cls; return d; };
+      const back = face("pgs-face pgs-back");
+      const imgFace = face("pgs-face");
+      imgFace.appendChild(img);
+      const frost = face("pgs-face pgs-frost"), sheen = face("pgs-face pgs-sheen"), fog = face("pgs-face pgs-fog");
+      fig.append(back, imgFace, frost, sheen, fog, face("pgs-edge t"), face("pgs-edge b"), face("pgs-edge l"), face("pgs-edge r"));
       scene.appendChild(fig);
       const ratio = it.w && it.h ? it.w / it.h : 1.3;
       const c = { el: fig, img, it, i, ratio, s: null, hover: 0 };
@@ -383,19 +384,7 @@ void main(){
       b.addEventListener("click", () => jumpTo(c));
       worksList.appendChild(li); return b;
     });
-    const mediaRail = el("nav", "pgs-rail media"); mediaRail.setAttribute("aria-label", "Filter by medium");
-    const mediaList = el("ol"); mediaRail.appendChild(mediaList);
-    const media = ["All", ...new Set(items.map((it) => it.medium).filter(Boolean))];
-    let filter = "All";
-    const chips = media.map((m) => {
-      const n = m === "All" ? items.length : items.filter((it) => it.medium === m).length;
-      const [li, b] = railBtn(pad2(n), m);
-      b.classList.toggle("is-active", m === "All");
-      b.setAttribute("aria-pressed", m === "All" ? "true" : "false");
-      b.addEventListener("click", () => setFilter(m));
-      mediaList.appendChild(li);
-      return b;
-    });
+
     const detailSet = el("div", "pgs-set is-off");
     const infoBtn = glassBtn("pgs-icon", ICONS.info, "Details");
     const prevBtn = glassBtn("pgs-icon pgs-step", ICONS.back, "Previous work");
@@ -410,7 +399,7 @@ void main(){
 
     const hint = el("span", "pgs-text pgs-hint", "Scroll to browse");
     const info = el("div", "pgs-info", "<h4></h4><dl><dt>Medium</dt><dd data-k=\"medium\"></dd><dt>Work</dt><dd data-k=\"n\"></dd></dl>");
-    ui.append(worksRail, mediaRail, left, right, hint, info);
+    ui.append(worksRail, left, right, hint, info);
     // the site's cursor ring (desktop pointers only, like the rest of the site)
     const fine = window.matchMedia("(hover: hover) and (pointer: fine)");
     const ring = el("div", "pgs-cursor", "<span></span>");
@@ -455,7 +444,7 @@ void main(){
       // fit odd ratios: very wide works get a little shorter
       const k = Math.min(1, (cardH * 1.55) / w);
       const sx = portrait ? W * 0.1 : W * 0.085, sy = portrait ? H * 0.075 : H * 0.085, sz = cardH * 0.5;
-      const ox = portrait ? -W * 0.04 : W >= 1200 ? -W * 0.08 : -W * 0.14, oy = portrait ? H * 0.14 : H * 0.15;
+      const ox = portrait ? -W * 0.04 : -W * 0.14, oy = portrait ? H * 0.14 : H * 0.15;
       const fogFar = clamp((d - 3) / 6, 0, 0.92);
       const gone = clamp(-d - 0.6, 0, 1);              // planes you've walked past slide away
       return {
@@ -528,6 +517,7 @@ void main(){
         const w = cardH * c.ratio, h = cardH;
         c.el.style.width = `${w}px`; c.el.style.height = `${h}px`;
         c.el.style.marginLeft = `${-w / 2}px`; c.el.style.marginTop = `${-h / 2}px`;
+        c.el.style.setProperty("--half", `${Math.max(3, cardH * 0.014).toFixed(2)}px`);
         c.el.style.transform = `translate3d(${s.x.toFixed(2)}px, ${s.y.toFixed(2)}px, ${s.z.toFixed(2)}px) rotateY(${s.ry.toFixed(3)}deg) rotateX(${s.rx.toFixed(3)}deg) scale(${s.s.toFixed(4)})`;
         c.el.style.opacity = s.o.toFixed(3);
         c.el.style.setProperty("--fog", s.fog.toFixed(3));
@@ -611,29 +601,11 @@ void main(){
       else if (r !== current) go(r);
     }
 
-    // ---- Filter
-    function setFilter(m) {
-      if (m === filter) return;
-      const anchor = visible[Math.round(p)];
-      filter = m;
-      chips.forEach((b, i) => { const on = media[i] === m; b.classList.toggle("is-active", on); b.setAttribute("aria-pressed", on ? "true" : "false"); });
-      visible = cards.filter((c) => m === "All" || c.it.medium === m);
-      workBtns.forEach((b, i) => b.parentElement.classList.toggle("is-out", !visible.includes(cards[i])));
-      railAt = null;
-      // keep your place: jump to the same work if it's still there, else the start
-      const keep = Math.max(0, visible.indexOf(anchor));
-      layout();
-      const y = window.scrollY + root.getBoundingClientRect().top + keep * step;
-      if (opts.scrollTo) opts.scrollTo(y); else window.scrollTo(0, y);
-      p = keep; pGoal = keep;
-      wake();
-    }
-
     // ---- Detail
     function setDetailUI(on) {
       root.classList.toggle("is-detail", on);
       leftDetail.classList.toggle("is-off", !on);
-      mediaRail.classList.toggle("is-off", on); detailSet.classList.toggle("is-off", !on);
+      detailSet.classList.toggle("is-off", !on);
       hint.classList.toggle("is-off", on || interacted);
       setRing("");
     }
