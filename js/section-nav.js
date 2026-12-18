@@ -1,9 +1,8 @@
 // Section nav for case studies with numbered sections (Docket, CVS).
 // A quiet vertical index slides in on the left once you reach the first
-// section and slides back out after the last one: a thin straight line with a
-// dot per section, each with its number and a brief label. The section you're
-// reading gets a dark dot that glides along the line, and its number grows a
-// little and darkens (expo-out, the site's easing). It sits in its own column
+// section and slides back out after the last one: each section's number and a
+// brief label. The section you're reading darkens and its number grows a
+// little (expo-out, the site's easing). It sits in its own column
 // beside the case study (the case study gets a wider left margin on desktop),
 // so it never covers content. Clicking a section glides there with the site's
 // own smooth scroll (Lenis).
@@ -17,22 +16,16 @@
   transform: translate(calc(-100% - 26px), -50%); opacity: 0; pointer-events: none;
   transition: transform .9s ${EASE}, opacity .5s ${EASE}; }
 .snav.is-in { transform: translate(0, -50%); opacity: 1; pointer-events: auto; }
-.snav ol { list-style: none; margin: 0; padding: 0 0 0 20px; position: relative; display: flex; flex-direction: column; gap: 2px; }
-.snav li { margin: 0; padding: 0; position: relative; }
-.snav li::before { content: ""; position: absolute; left: -18px; top: 50%; width: 5px; height: 5px; margin-top: -2.5px;
-  border-radius: 50%; background: var(--snav-dot); }
-.snav-line { position: absolute; left: 4px; top: 16px; bottom: 16px; width: 1px; background: var(--snav-line); }
-.snav-mark { position: absolute; left: 1.5px; top: 0; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%;
-  background: var(--snav-fg); opacity: 0; transition: transform .9s ${EASE}, opacity .4s ${EASE}; }
-.snav-mark.is-on { opacity: 1; }
-.snav button { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 8px; height: 32px;
+.snav ol { list-style: none; margin: 0; padding: 0; position: relative; display: flex; flex-direction: column; gap: 2px; }
+.snav li { margin: 0; padding: 0; }
+.snav button { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 10px; height: 32px;
   padding: 0 10px 0 0; color: var(--snav-muted); white-space: nowrap; transition: color .5s ${EASE}; }
 .snav button:hover, .snav button.is-active { color: var(--snav-fg); }
 .snav button:focus-visible { outline: 1px solid var(--snav-fg); outline-offset: 2px; border-radius: 4px; }
-.snav .snav-num { display: inline-block; width: 30px; font-variant-numeric: tabular-nums; opacity: .7; transform-origin: 0 55%;
+.snav .snav-num { display: inline-block; min-width: 1.3em; font-variant-numeric: tabular-nums; opacity: .7; transform-origin: 0 55%;
   transition: transform .9s ${EASE}, opacity .5s ${EASE}; }
 .snav button.is-active .snav-num { transform: scale(1.4); opacity: 1; }
-@media (prefers-reduced-motion: reduce) { .snav, .snav *, .snav li::before { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .snav, .snav * { transition: none !important; } }
 `;
   // Brief labels for the known case-study sections (fallback: the first words of the title).
   const LABELS = {
@@ -86,11 +79,6 @@
     const font = getComputedStyle(items[0].el);
     nav.style.fontFamily = font.fontFamily;
     const ol = document.createElement("ol");
-    const line = document.createElement("div");
-    line.className = "snav-line";
-    const mark = document.createElement("div");
-    mark.className = "snav-mark";
-    ol.append(line, mark);
     const buttons = items.map((it) => {
       const li = document.createElement("li");
       const b = document.createElement("button");
@@ -133,11 +121,6 @@
       if (idx !== active) {
         active = idx;
         buttons.forEach((b, i) => { b.classList.toggle("is-active", i === idx); if (i === idx) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); });
-        mark.classList.toggle("is-on", idx >= 0);
-        if (idx >= 0) {
-          const li = buttons[idx].parentElement;
-          mark.style.transform = `translateY(${li.offsetTop + li.offsetHeight / 2}px)`;
-        }
       }
     };
     const onScroll = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
