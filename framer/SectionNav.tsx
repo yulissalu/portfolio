@@ -186,11 +186,20 @@ export default function SectionNav() {
                 if (m) items.push({ num: "D", title: m[1].charAt(0).toUpperCase() + m[1].slice(1), el: h })
             })
             if (items.length >= 3) {
+                // Phones: the empty paragraphs between case-study blocks each add a full
+                // paragraph gap; hide them so section spacing matches Home.
+                const text = items[0].el.parentElement
+                if (text) {
+                    text.querySelectorAll("p").forEach((el) => {
+                        if (!el.textContent.trim() && !el.querySelector("img, video, iframe, svg")) el.classList.add("snav-gap")
+                    })
+                }
                 // Give the case study a left column for the nav on desktop, so it never covers text.
                 room = items[0].el.closest('[data-framer-name="case-study-section"]')
                 if (room) {
                     style = document.createElement("style")
                     style.textContent = "@media (min-width: 1200px) { .snav-room { padding-left: 192px !important; } }"
+                        + " @media (max-width: 634.98px) { .snav-gap { display: none !important; } }"
                     document.head.appendChild(style)
                     room.classList.add("snav-room")
                 }
