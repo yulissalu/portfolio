@@ -36,8 +36,7 @@
 /* Each work is a thin pane of glass: the front face carries the work, four
    thin side faces give it its thickness. */
 .pgs-face { position: absolute; inset: 0; transform: translateZ(var(--half)); backface-visibility: hidden; pointer-events: none; }
-.pgs-back { background: color-mix(in srgb, var(--pgs-bg) 6%, transparent);
-  -webkit-backdrop-filter: blur(22px) saturate(1.25); backdrop-filter: blur(22px) saturate(1.25); }
+.pgs-back { -webkit-backdrop-filter: blur(12px) saturate(1.3); backdrop-filter: blur(12px) saturate(1.3); }
 .pgs-card img { display: block; width: 100%; height: 100%; object-fit: cover; user-select: none; -webkit-user-drag: none;
   opacity: calc(0.8 + 0.2 * var(--clear, 0)); transition: filter .9s ${EASE}; }
 /* the glass print of the work (WebGL), a little larger than the pane so the halation can spill past its edges */
@@ -51,7 +50,7 @@
   background:
     radial-gradient(55% 40% at var(--spec-x, 70%) var(--spec-y, 25%), rgba(255,255,255,.55), rgba(255,255,255,0) 70%),
     linear-gradient(105deg, rgba(255,255,255,0) 30%, rgba(255,255,255,.7) 46%, rgba(255,255,255,.18) 52%, rgba(255,255,255,0) 66%),
-    linear-gradient(180deg, rgba(255,255,255,.35), rgba(255,255,255,0) 35%);
+    linear-gradient(180deg, rgba(255,255,255,.2), rgba(255,255,255,0) 35%);
   background-size: 100% 100%, 260% 100%, 100% 100%; background-position: 0 0, var(--sheen, 50%) 0, 0 0; }
 .pgs-frost { opacity: calc(1 - var(--clear, 0));
   background: linear-gradient(115deg, transparent 35%, color-mix(in srgb, var(--pgs-bg) 38%, transparent) 100%),
@@ -199,7 +198,7 @@ void main(){
   warp += (q - .5) * -edge * .018;
   vec3 sharp = tex(q + warp);
   // satin frost: a small stochastic diffusion, dispersing only near the edges
-  float r0 = (.0016 + .0012 * fbm(q * 6. + seed * 1.7)) * (1. + fade * 3.6);
+  float r0 = (.0014 + .001 * fbm(q * 6. + seed * 1.7)) * (1. + fade * 2.);
   float ca = edge * .004;
   vec3 diff = vec3(0.);
   for (int i = 0; i < 14; i++) {
@@ -210,7 +209,7 @@ void main(){
     diff += vec3(tex(u + d * ca).r, tex(u).g, tex(u - d * ca).b);
   }
   diff /= 14.;
-  vec3 col = mix(sharp, diff, .68 + .3 * fade);
+  vec3 col = mix(sharp, diff, .5 + .25 * fade);
   // keep colour and depth: restore the saturation and contrast the diffusion softens
   float L = lum(col);
   col = mix(vec3(L), col, 1.24);
@@ -226,20 +225,23 @@ void main(){
   }
   bl /= 12.;
   vec3 halo = bl * mix(vec3(1.), vec3(1., .82, .7), .35);   // light scattering in the glass, a little warm
-  col = 1. - (1. - col) * (1. - halo * .46);   // screen, so blacks stay black
+  col = 1. - (1. - col) * (1. - halo * .36);   // screen, so blacks stay black
   // dreamy soft focus: a wide, luminous blur of the work screened over it (lights only)
   vec3 soft = vec3(0.);
   for (int i = 0; i < 10; i++) { float fi = float(i); float a = fi * 2.39996 + 1.1; float r = .02 + .035 * sqrt(fi / 10.);
     soft += tex(q + warp + vec2(cos(a), sin(a)) * r * asp); }
   soft /= 10.;
-  col = 1. - (1. - col) * (1. - soft * smoothstep(.25, .9, lum(soft)) * .17);
+  col = 1. - (1. - col) * (1. - soft * smoothstep(.25, .9, lum(soft)) * .1);
   // polished bevel: the work's own colour, brightened, in a thin band on the edge;
   // a faint seam where the bevel meets the face
   float bevel = smoothstep(3.2, .4, de);
   col = mix(col, clamp(col * 1.35 + .05, 0., 1.), bevel * .75);
   col *= 1. - .07 * smoothstep(1.5, 0., abs(de - 4.));
   // translucency: lights let a little more through than darks
-  float alpha = (.92 + .06 * (1. - lum(col))) * (1. - .62 * fade);
+  // opacity across the slab: nearly solid in the middle, falling away radially to almost
+  // clear, then a little more solid again right at the rim, like the thick edge of real glass
+  float alpha = mix(.97, .12, smoothstep(.22, .9, rad));
+  alpha = max(alpha, .12 + .38 * smoothstep(S * .05, 0., de));
   alpha = max(alpha, bevel * .85);   // the polished edge stays crisp
   // outside the slab: only the scattered light of bright, saturated colours near the edge
   vec2 qc = clamp(q, 0., 1.);
