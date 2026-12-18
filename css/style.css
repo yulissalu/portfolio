@@ -707,6 +707,8 @@ html.lenis, html.lenis body { height: auto; }
 @media (max-width: 470.98px) { .cs-body { gap: 17px; } }  /* phone spacing */
 .cs-body strong { font-weight: 500; }
 .cs-note { font-size: 16px; line-height: 1.35; }
+/* Case studies with the side section nav: a left column for the nav on desktop. */
+@media (min-width: 1200px) { .case-study.has-snav .cs-intro, .case-study.has-snav .cs-section { padding-left: 192px; } }
 .cs-index { list-style: none; margin: 0; padding: 0; counter-reset: cs; display: flex; flex-direction: column; border-top: 1px solid var(--line, rgba(127,127,127,0.25)); }
 .cs-index li { counter-increment: cs; border-bottom: 1px solid var(--line, rgba(127,127,127,0.25)); }
 .cs-index a { display: flex; gap: 20px; padding: 12px 0; font-size: 20px; color: inherit; text-decoration: none; }

@@ -7,11 +7,13 @@ import { useEffect } from "react"
 import { RenderTarget } from "framer"
 
 // Section nav for case studies with numbered sections (Docket, CVS).
-// A slim rail of section numbers slides in from the left margin once the case
-// study is on screen and slides back out after it. Hovering it opens the
-// section titles. A soft pill marks the section you're reading and glides
-// between sections as you scroll; clicking a section glides there with the
-// site's own smooth scroll (Lenis), using the same expo-out easing.
+// A small list of section numbers and brief labels slides in on the left side
+// once you reach the first section, and slides back out after the last one.
+// It sits in its own column beside the case study (the case study gets a wider
+// left margin on desktop), so it never covers content. A soft pill marks the
+// section you're reading and glides between sections as you scroll; clicking a
+// section glides there with the site's own smooth scroll (Lenis), using the
+// same expo-out easing.
 // Shared by the GitHub site (js/section-nav.js) and Framer (SectionNav.tsx).
 (function (root) {
   root.__FRAMER_SECTION_NAV__ = true;
@@ -19,27 +21,41 @@ import { RenderTarget } from "framer"
   const MIN_WIDTH = 1200;                        // desktop only: the rail lives in the 64px page margin
 
   const CSS = `
-.snav { position: fixed; left: 10px; top: 50%; z-index: 40; font-size: 14px; line-height: 1;
-  transform: translate(calc(-100% - 16px), -50%); opacity: 0; pointer-events: none;
+.snav { position: fixed; left: 26px; top: 50%; z-index: 40; font-size: 15px; line-height: 1;
+  transform: translate(calc(-100% - 26px), -50%); opacity: 0; pointer-events: none;
   transition: transform .9s ${EASE}, opacity .5s ${EASE}; }
 .snav.is-in { transform: translate(0, -50%); opacity: 1; pointer-events: auto; }
-.snav ol { list-style: none; margin: 0; padding: 5px; position: relative; display: flex; flex-direction: column; gap: 2px;
-  border-radius: 20px; background: transparent; transition: background-color .5s ${EASE}, box-shadow .5s ${EASE}; }
-.snav:hover ol, .snav:focus-within ol { background: var(--snav-bg); box-shadow: 0 0 0 1px var(--snav-line); }
+.snav ol { list-style: none; margin: 0; padding: 0; position: relative; display: flex; flex-direction: column; gap: 2px; }
 .snav li { margin: 0; padding: 0; }
-.snav button { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; height: 30px; padding: 0 10px;
-  border-radius: 15px; color: var(--snav-muted); white-space: nowrap; position: relative; z-index: 1; transition: color .4s ${EASE}; }
+.snav button { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 10px; height: 32px;
+  padding: 0 14px 0 12px; border-radius: 16px; color: var(--snav-muted); white-space: nowrap; position: relative; z-index: 1;
+  transition: color .4s ${EASE}; }
 .snav button:hover, .snav button.is-active { color: var(--snav-fg); }
 .snav button:focus-visible { outline: 1px solid var(--snav-fg); outline-offset: 1px; }
-.snav .snav-num { font-variant-numeric: tabular-nums; min-width: 1.4em; text-align: center; }
-.snav .snav-title { display: inline-block; max-width: 0; opacity: 0; overflow: hidden; padding-left: 0;
-  transition: max-width .7s ${EASE}, opacity .35s ${EASE}, padding-left .7s ${EASE}; }
-.snav:hover .snav-title, .snav:focus-within .snav-title { max-width: 280px; opacity: 1; padding-left: 10px; }
-.snav-pill { position: absolute; left: 5px; right: 5px; top: 0; height: 30px; border-radius: 15px; background: var(--snav-pill);
-  opacity: 0; transition: transform .6s ${EASE}, opacity .4s ${EASE}; }
+.snav .snav-num { font-variant-numeric: tabular-nums; min-width: 1.3em; opacity: .7; }
+.snav-pill { position: absolute; left: 0; top: 0; height: 32px; border-radius: 16px; background: var(--snav-pill);
+  opacity: 0; transition: transform .6s ${EASE}, width .6s ${EASE}, opacity .4s ${EASE}; }
 .snav-pill.is-on { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .snav, .snav *, .snav-pill { transition: none !important; } }
 `;
+  // Brief labels for the known case-study sections (fallback: the first words of the title).
+  const LABELS = {
+    "research and competitive analysis": "Research", "turning findings into priorities": "Priorities",
+    "flows and prototypes": "Flows", "design to a shipped build": "Build", "the design system": "System",
+    "usability testing and iteration": "Testing", "measuring whether it works": "Metrics",
+    "finding and fixing ux issues": "Fixes", "the full walkthrough": "Demo", "the problem": "Problem",
+    "store visit": "Store visit", "choosing a concept": "Concept", "flows and screens": "Flows",
+    "changes after testing": "Iterations", "accessibility and the design system": "Accessibility",
+    "edge cases": "Edge cases", "the in-store kiosk": "Kiosk", "testing and business value": "Testing",
+  };
+  const labelFor = (title, num) => {
+    if (num === "D") return "Demo";
+    const k = title.toLowerCase().replace(/[’']/g, "'").trim();
+    if (LABELS[k]) return LABELS[k];
+    const words = title.replace(/^(the|a|an)\s+/i, "").split(/\s+/);
+    const w = words[0].length > 3 ? words[0] : words.slice(0, 2).join(" ");
+    return w.charAt(0).toUpperCase() + w.slice(1);
+  };
 
   // Find the colors of the page right behind the case study (follows the theme).
   function colorsFor(el) {
@@ -81,9 +97,10 @@ import { RenderTarget } from "framer"
       const li = document.createElement("li");
       const b = document.createElement("button");
       b.type = "button";
-      b.innerHTML = `<span class="snav-num"></span><span class="snav-title"></span>`;
+      b.innerHTML = `<span class="snav-num"></span><span class="snav-label"></span>`;
       b.firstChild.textContent = it.num;
-      b.lastChild.textContent = it.title;
+      b.lastChild.textContent = labelFor(it.title, it.num);
+      b.title = it.title;
       b.setAttribute("aria-label", `${it.num} ${it.title}`);
       b.addEventListener("click", () => scrollToEl(it.el));
       li.appendChild(b); ol.appendChild(li);
@@ -110,7 +127,7 @@ import { RenderTarget } from "framer"
       const first = items[0].el.getBoundingClientRect().top;
       const endEl = opts.end ? opts.end() : null;
       const end = endEl ? endEl.getBoundingClientRect().bottom : items[items.length - 1].el.getBoundingClientRect().top + vh;
-      const show = window.innerWidth >= MIN_WIDTH && first < vh * 0.6 && end > vh * 0.4;
+      const show = window.innerWidth >= MIN_WIDTH && first < vh * 0.4 && end > vh * 0.4;
       if (show !== shown) { shown = show; nav.classList.toggle("is-in", show); }
       let idx = -1;
       items.forEach((it, i) => { if (it.el.getBoundingClientRect().top < vh * 0.35) idx = i; });
@@ -118,7 +135,10 @@ import { RenderTarget } from "framer"
         active = idx;
         buttons.forEach((b, i) => { b.classList.toggle("is-active", i === idx); if (i === idx) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); });
         pill.classList.toggle("is-on", idx >= 0);
-        if (idx >= 0) pill.style.transform = `translateY(${buttons[idx].parentElement.offsetTop}px)`;
+        if (idx >= 0) {
+          pill.style.transform = `translateY(${buttons[idx].parentElement.offsetTop}px)`;
+          pill.style.width = `${buttons[idx].offsetWidth}px`;
+        }
       }
     };
     const onScroll = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
@@ -142,6 +162,9 @@ import { RenderTarget } from "framer"
     const start = () => {
       const secs = [...document.querySelectorAll(".cs-section")].filter((s) => s.querySelector(".cs-num") && s.querySelector("h2"));
       if (secs.length < 3) return;
+      const cs = document.querySelector(".case-study");
+      if (cs) cs.classList.add("has-snav");
+      document.querySelectorAll(".cs-index").forEach((el) => el.remove());
       createSectionNav(secs.map((s) => {
         const raw = s.querySelector(".cs-num").textContent.trim();
         return { num: /^\d+$/.test(raw) ? raw : raw.charAt(0), title: s.querySelector("h2").textContent.trim(), el: s.querySelector(".cs-heading") || s };
@@ -158,6 +181,8 @@ export default function SectionNav() {
         let nav = null
         let tries = 0
         let timer = null
+        let room = null
+        let style = null
         const find = () => {
             const items = []
             document.querySelectorAll("h4").forEach((h) => {
@@ -169,6 +194,14 @@ export default function SectionNav() {
                 if (m) items.push({ num: "D", title: m[1].charAt(0).toUpperCase() + m[1].slice(1), el: h })
             })
             if (items.length >= 3) {
+                // Give the case study a left column for the nav on desktop, so it never covers text.
+                room = items[0].el.closest('[data-framer-name="case-study-section"]')
+                if (room) {
+                    style = document.createElement("style")
+                    style.textContent = "@media (min-width: 1200px) { .snav-room { padding-left: 192px !important; } }"
+                    document.head.appendChild(style)
+                    room.classList.add("snav-room")
+                }
                 nav = window.createSectionNav(items, { end: () => items[items.length - 1].el.parentElement })
             } else if (tries++ < 24) {
                 timer = setTimeout(find, 250)
@@ -178,6 +211,8 @@ export default function SectionNav() {
         return () => {
             clearTimeout(timer)
             if (nav) nav.destroy()
+            if (room) room.classList.remove("snav-room")
+            if (style) style.remove()
         }
     }, [])
     return <div style={{ width: 1, height: 1, pointerEvents: "none" }} />
