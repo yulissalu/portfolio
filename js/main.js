@@ -266,18 +266,36 @@ function startPhysics(stage, { sleeping }) {
   stage.addEventListener("touchend", (e) => { if (drag.body) mouse.mouseup(e); });
   stage.addEventListener("mouseleave", (e) => mouse.mouseup(e));
 
-  // Keep every pill inside the stage, even after a very fast throw or a resize.
-  // Uses the rotated bounding box, with a little slack for normal contact.
-  const SLACK = 4;
+  // Hard boundary: whatever happens (a fast fling, a drag past the edge, the
+  // stage resizing when a phone's browser bar shows or hides), every pill is
+  // put back inside the stage and bounces off the edge like it would off a
+  // wall. A pill too long for the stage at its tilt (wedged diagonally on a
+  // short phone stage) is eased back toward flat first.
   const contain = (body) => {
-    const { min, max } = body.bounds;
+    let b = body.bounds;
+    if (b.max.y - b.min.y > H || b.max.x - b.min.x > W) {
+      const flat = Math.round(body.angle / Math.PI) * Math.PI;
+      Body.rotate(body, (flat - body.angle) * 0.3);
+      Body.setAngularVelocity(body, body.angularVelocity * 0.5);
+      b = body.bounds;
+      if (b.max.y - b.min.y > H || b.max.x - b.min.x > W) { Body.setAngle(body, flat); Body.setAngularVelocity(body, 0); b = body.bounds; }
+    }
+    const bw = b.max.x - b.min.x, bh = b.max.y - b.min.y;
     let dx = 0, dy = 0;
-    if (min.x < -SLACK) dx = -min.x; else if (max.x > W + SLACK) dx = W - max.x;
-    if (min.y < -SLACK) dy = -min.y; else if (max.y > H + SLACK) dy = H - max.y;
-    if (dx || dy) {
-      Body.translate(body, { x: dx, y: dy });
-      Body.setVelocity(body, { x: 0, y: 0 });
-      Sleeping.set(body, false);
+    if (bw >= W) dx = W / 2 - (b.min.x + bw / 2); else if (b.min.x < 0) dx = -b.min.x; else if (b.max.x > W) dx = W - b.max.x;
+    if (bh >= H) dy = H / 2 - (b.min.y + bh / 2); else if (b.min.y < 0) dy = -b.min.y; else if (b.max.y > H) dy = H - b.max.y;
+    if (!dx && !dy) return;
+    Body.translate(body, { x: dx, y: dy });
+    const e = body.restitution || 0;
+    let { x: vx, y: vy } = body.velocity;
+    if ((dx > 0 && vx < 0) || (dx < 0 && vx > 0)) vx = -vx * e;
+    if ((dy > 0 && vy < 0) || (dy < 0 && vy > 0)) vy = -vy * e;
+    Body.setVelocity(body, { x: vx, y: vy });
+    Sleeping.set(body, false);
+    // a pill dragged past the edge is let go there
+    if (drag.body === body) {
+      const m = mouse.position;
+      if (m.x < 0 || m.x > W || m.y < 0 || m.y > H) { mouse.button = -1; drag.body = null; drag.constraint.bodyB = null; }
     }
   };
 
@@ -351,7 +369,10 @@ function startPhysics(stage, { sleeping }) {
     if (!running) return;
     acc += Math.min(now - last, P.stepMs * P.maxStepsPerFrame);
     last = now;
-    while (acc >= P.stepMs) { Engine.update(engine, P.stepMs); acc -= P.stepMs; }
+    // follow the stage's live size (phones resize it as the browser bar moves)
+    const w2 = stage.clientWidth, h2 = stage.clientHeight;
+    if (w2 && h2 && (w2 !== W || h2 !== H)) { W = w2; H = h2; placeWalls(); }
+    while (acc >= P.stepMs) { Engine.update(engine, P.stepMs); acc -= P.stepMs; bodies.forEach(contain); }
     bodies.forEach(contain);
     render(now);
     requestAnimationFrame(loop);
