@@ -661,4 +661,14 @@ document.querySelectorAll(".mini-player").forEach((box) => {
     if (window.siteLenis && window.siteLenis.on) window.siteLenis.on("scroll", req);
     update();
   }
+  // Clear liquid glass that refracts the name behind it (js/liquid-glass.js); CSS glass is the fallback.
+  if (card && window.attachLiquidGlass) {
+    try {
+      window.attachLiquidGlass(card, {
+        textEl: () => document.querySelector(".hero-text .giant-name h1"),
+        boxEl: () => document.querySelector(".hero-text .giant-name"),
+        layoutWidth: () => 1072,
+      });
+    } catch (e) { console.warn("Liquid glass disabled:", e); }
+  }
 }
