@@ -53,6 +53,7 @@ const MOTION = {
     // to real time instead, matching the Framer site as seen on a 60Hz screen.
     stepMs: 1000 / 60,
     maxStepsPerFrame: 4,   // catch-up limit after a dropped frame
+    slack: 1.5,            // px a pill may sink into an edge before the hard boundary steps in
     spawnTries: 40,        // attempts to find a non-overlapping start spot per pill
   },
 
@@ -203,6 +204,8 @@ function startPhysics(stage, { sleeping }) {
   const { Engine, World, Bodies, Body, Mouse, MouseConstraint, Composite, Bounds, Sleeping, Events } = Matter;
   const P = MOTION.physics;
   const engine = Engine.create({ enableSleeping: sleeping, gravity: { x: 0, y: P.gravityY } });
+  // More solver passes so stacked pills settle instead of sinking into each other and popping apart.
+  engine.positionIterations = 14; engine.velocityIterations = 10; engine.constraintIterations = 4;
   let W = stage.clientWidth, H = stage.clientHeight;
 
   // Walls: 100px thick, just outside the visible stage on all four sides.
@@ -280,10 +283,12 @@ function startPhysics(stage, { sleeping }) {
       b = body.bounds;
       if (b.max.y - b.min.y > H || b.max.x - b.min.x > W) { Body.setAngle(body, flat); Body.setAngularVelocity(body, 0); b = body.bounds; }
     }
-    const bw = b.max.x - b.min.x, bh = b.max.y - b.min.y;
+    const bw = b.max.x - b.min.x, bh = b.max.y - b.min.y, s = P.slack;
     let dx = 0, dy = 0;
-    if (bw >= W) dx = W / 2 - (b.min.x + bw / 2); else if (b.min.x < 0) dx = -b.min.x; else if (b.max.x > W) dx = W - b.max.x;
-    if (bh >= H) dy = H / 2 - (b.min.y + bh / 2); else if (b.min.y < 0) dy = -b.min.y; else if (b.max.y > H) dy = H - b.max.y;
+    // Resting contact with a wall sinks a pill a fraction of a pixel; the walls handle that.
+    // Only a real escape (more than `slack` px) is corrected here, so piles don't jitter.
+    if (bw >= W) dx = W / 2 - (b.min.x + bw / 2); else if (b.min.x < -s) dx = -b.min.x; else if (b.max.x > W + s) dx = W - b.max.x;
+    if (bh >= H) dy = H / 2 - (b.min.y + bh / 2); else if (b.min.y < -s) dy = -b.min.y; else if (b.max.y > H + s) dy = H - b.max.y;
     if (!dx && !dy) return;
     Body.translate(body, { x: dx, y: dy });
     const e = body.restitution || 0;
@@ -372,7 +377,7 @@ function startPhysics(stage, { sleeping }) {
     // follow the stage's live size (phones resize it as the browser bar moves)
     const w2 = stage.clientWidth, h2 = stage.clientHeight;
     if (w2 && h2 && (w2 !== W || h2 !== H)) { W = w2; H = h2; placeWalls(); }
-    while (acc >= P.stepMs) { Engine.update(engine, P.stepMs); acc -= P.stepMs; bodies.forEach(contain); }
+    while (acc >= P.stepMs) { Engine.update(engine, P.stepMs); acc -= P.stepMs; }
     bodies.forEach(contain);
     render(now);
     requestAnimationFrame(loop);
