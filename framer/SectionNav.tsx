@@ -47,6 +47,9 @@ import { RenderTarget } from "framer"
     "store visit": "Store visit", "choosing a concept": "Concept", "flows and screens": "Flows",
     "changes after testing": "Iterations", "accessibility and the design system": "Accessibility",
     "edge cases": "Edge cases", "the in-store kiosk": "Kiosk", "testing and business value": "Testing",
+    "the brief": "Brief", "what's out there": "Research", "first wireframes": "Wireframes",
+    "what critique changed": "Critique", "discover and the specimen": "Specimen", "trying it on": "Try it on",
+    "ask gogo": "Ask GoGo", "the style guide": "Style guide",
   };
   const labelFor = (title, num) => {
     if (num === "D") return "Demo";
