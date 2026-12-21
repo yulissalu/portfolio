@@ -631,3 +631,29 @@ document.querySelectorAll(".mini-player").forEach((box) => {
     }, { threshold: 0.25 }).observe(video);
   }
 });
+
+// ---------- Home intro glass card: subtle scroll parallax ----------
+// At rest the card sits where the layout puts it. As the page scrolls, the card rises a little
+// faster than the page and the name drifts a little slower, so the overlap grows gently.
+{
+  const card = document.querySelector(".glass-card[data-parallax]");
+  const name = document.querySelector(".hero-text .giant-name");
+  if (card && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const k = parseFloat(card.dataset.parallax) || 0.12;
+    const sheen = card.querySelector(".glass-sheen");
+    let pending = false;
+    const update = () => {
+      pending = false;
+      const y = Math.max(0, Math.min(window.scrollY, window.innerHeight * 1.2));
+      const py = -y * k;
+      card.style.transform = `translate3d(0, ${py.toFixed(2)}px, 0)`;
+      if (sheen) sheen.style.setProperty("--sheen", `${(y * 0.18).toFixed(1)}px`);
+      if (name) name.style.transform = `translate3d(0, ${(y * 0.06).toFixed(2)}px, 0)`;
+    };
+    const req = () => { if (!pending) { pending = true; requestAnimationFrame(update); } };
+    addEventListener("scroll", req, { passive: true });
+    addEventListener("resize", req);
+    if (window.siteLenis && window.siteLenis.on) window.siteLenis.on("scroll", req);
+    update();
+  }
+}

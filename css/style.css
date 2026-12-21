@@ -1270,3 +1270,59 @@ html.lenis, html.lenis body { height: auto; }
 .cs-swatches--4 .cs-chip { aspect-ratio: 2 / 1; }
 .cs-short { display: none; }
 @media (max-width: 634.98px) { .cs-long { display: none; } .cs-short { display: inline; } .cs-matrix--5 .cs-mhead > span { font-size: 10px; letter-spacing: 0.02em; } }
+
+/* ---------- Home intro: frosted liquid-glass card overlapping the name ---------- */
+.home-about { position: relative; z-index: 2; margin-top: calc(-1 * clamp(40px, 9.4vw, 150px)); }
+.glass-card {
+  grid-column: 1 / -1; justify-self: center; position: relative; max-width: 680px;
+  padding: 28px 36px; border-radius: 32px; isolation: isolate;
+  background: linear-gradient(170deg, rgba(255,255,255,0.5) 0%, rgba(255,255,255,0.22) 40%, rgba(255,255,255,0.32) 100%);
+  -webkit-backdrop-filter: blur(22px) saturate(1.7) brightness(1.12) contrast(0.92);
+  backdrop-filter: blur(22px) saturate(1.7) brightness(1.12) contrast(0.92);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.95),
+    inset 0 -1px 0 rgba(255,255,255,0.35),
+    inset 1px 0 0 rgba(255,255,255,0.45),
+    inset -1px 0 0 rgba(255,255,255,0.25),
+    inset 0 0 22px rgba(255,255,255,0.35),
+    0 1px 2px rgba(0,0,0,0.04),
+    0 18px 48px rgba(0,0,0,0.10);
+  will-change: transform;
+}
+/* specular rim: a bright edge that thins out around the card, like light caught in thick glass */
+.glass-card::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.2px; pointer-events: none; z-index: 1;
+  background: linear-gradient(135deg, rgba(255,255,255,0.95), rgba(255,255,255,0.15) 35%, rgba(255,255,255,0.05) 55%, rgba(255,255,255,0.7));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+/* soft sheen across the top, moved by the scroll parallax */
+.glass-sheen {
+  position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 0; overflow: hidden;
+}
+.glass-sheen::before {
+  content: ""; position: absolute; left: -20%; right: -20%; top: -60%; height: 120%;
+  background: radial-gradient(60% 50% at 30% 50%, rgba(255,255,255,0.55), rgba(255,255,255,0) 70%);
+  transform: translateY(var(--sheen, 0px)); opacity: 0.8;
+}
+.glass-card .about-text { position: relative; z-index: 2; max-width: none; margin: 0; text-align: center; }
+html[data-theme="dark"] .glass-card {
+  background: linear-gradient(140deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.05) 45%, rgba(255,255,255,0.09) 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.28), inset 0 -1px 0 rgba(255,255,255,0.08), inset 0 0 22px rgba(255,255,255,0.05), 0 18px 48px rgba(0,0,0,0.45);
+}
+html[data-theme="dark"] .glass-card::before { background: linear-gradient(135deg, rgba(255,255,255,0.45), rgba(255,255,255,0.06) 40%, rgba(255,255,255,0.02) 60%, rgba(255,255,255,0.3)); }
+html[data-theme="dark"] .glass-sheen::before { background: radial-gradient(60% 50% at 30% 50%, rgba(255,255,255,0.12), rgba(255,255,255,0) 70%); }
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) .glass-card {
+    background: linear-gradient(140deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.05) 45%, rgba(255,255,255,0.09) 100%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.28), inset 0 -1px 0 rgba(255,255,255,0.08), inset 0 0 22px rgba(255,255,255,0.05), 0 18px 48px rgba(0,0,0,0.45);
+  }
+  html:not([data-theme="light"]) .glass-card::before { background: linear-gradient(135deg, rgba(255,255,255,0.45), rgba(255,255,255,0.06) 40%, rgba(255,255,255,0.02) 60%, rgba(255,255,255,0.3)); }
+  html:not([data-theme="light"]) .glass-sheen::before { background: radial-gradient(60% 50% at 30% 50%, rgba(255,255,255,0.12), rgba(255,255,255,0) 70%); }
+}
+@media (max-width: 1199.98px) { .glass-card { padding: 24px 28px; border-radius: 28px; } }
+@media (max-width: 634.98px) {
+  .home-about { margin-top: -22px; }
+  .glass-card { padding: 16px 18px; border-radius: 22px; }
+  .glass-card .about-text { text-align: left; }
+}
