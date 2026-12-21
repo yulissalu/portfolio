@@ -72,23 +72,21 @@ void main(){
 
   // Body tint: barely there at the rim, a little milkier under the copy.
   vec3 milk = uDark > 0.5 ? mix(uBg, vec3(1.0), 0.07) : vec3(1.0);
-  col = mix(col, milk, (uDark > 0.5 ? 0.04 : 0.06) + (1.0 - lens) * (uDark > 0.5 ? 0.22 : 0.30));
+  col = mix(col, milk, (uDark > 0.5 ? 0.02 : 0.02) + (1.0 - lens) * (uDark > 0.5 ? 0.12 : 0.14));
 
   // Specular light.
   vec2 L = normalize(vec2(-0.55, -0.85));
   float facing = max(dot(n, L), 0.0), back = max(dot(n, -L), 0.0);
   float edgeLine = smoothstep(-2.5, -0.6, d) * (1.0 - smoothstep(-0.6, 0.6, d));
   float edgeGlow = smoothstep(-uEdge * 0.7, -0.5, d) * (1.0 - smoothstep(-0.5, 0.6, d));
-  float k = uDark > 0.5 ? 0.6 : 1.0;
-  col += vec3(1.0) * edgeLine * (0.25 + 0.75 * facing) * 0.9 * k;
-  col += vec3(1.0) * edgeGlow * pow(facing, 3.0) * 0.28 * k;
-  col += vec3(1.0) * edgeGlow * pow(back, 3.0) * 0.12 * k;
-  vec2 uv = p / uSize;
-  float sheen = exp(-pow((uv.x * 0.8 + uv.y * 1.6 - 0.35) / 0.22, 2.0));
-  col += vec3(1.0) * sheen * 0.07 * k;
+  // Highlights blend toward white (no additive blow-out), kept narrow and sparing.
+  float k = uDark > 0.5 ? 0.7 : 1.0;
+  col = mix(col, vec3(1.0), clamp(edgeLine * (0.15 + 0.55 * facing) * k, 0.0, 1.0));
+  col = mix(col, vec3(1.0), clamp(edgeGlow * pow(facing, 4.0) * 0.12 * k, 0.0, 1.0));
+  col = mix(col, vec3(1.0), clamp(edgeGlow * pow(back, 4.0) * 0.05 * k, 0.0, 1.0));
   float ang = atan(n.y, n.x);
   vec3 iri = 0.5 + 0.5 * cos(ang * 2.0 + uTime * 0.2 + vec3(0.0, 2.1, 4.2));
-  col += (iri - 0.5) * edgeGlow * 0.12;
+  col += (iri - 0.5) * edgeGlow * 0.07;
 
   float alpha = 1.0 - smoothstep(-0.6, 0.6, d);
   gl_FragColor = vec4(clamp(col, 0.0, 1.0) * alpha, alpha);
