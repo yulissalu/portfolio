@@ -703,8 +703,8 @@ html.lenis, html.lenis body { height: auto; }
 .cs-heading h2 { user-select: none; }
 .cs-num { font-variant-numeric: tabular-nums; }
 .cs-icon { display: flex; justify-content: center; }
-.cs-body { grid-column: span 3; display: flex; flex-direction: column; gap: 24px; min-width: 0; }
-@media (max-width: 470.98px) { .cs-body { gap: 14px; } }  /* phone spacing */
+.cs-body { grid-column: span 3; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+@media (max-width: 470.98px) { .cs-body { gap: 12px; } }  /* phone spacing */
 .cs-body strong { font-weight: 500; }
 .cs-note { font-size: 16px; line-height: 1.35; }
 /* Case studies with the side section nav: a left column for the nav on desktop. */
