@@ -44,6 +44,8 @@
     "who it's for": "Audience", "one thing on home": "Critique", "making the type feel alive": "Specimen",
     "color, again": "Color", "prototyping": "Prototype",
     "early concepts": "Concepts", "meet gopher": "Specimen", "try it on": "Try it on", "color with a job": "Color", "why it matters": "Significance", "design breakdown": "Breakdown", "design system": "System",
+    "target user": "User", "competitive audit": "Audit", "design principles": "Principles", "information architecture": "IA",
+    "interaction design": "Interaction", "key flows": "Flows", "outcome and next steps": "Outcome", "problem": "Problem", "iteration": "Iteration",
   };
   const labelFor = (title, num) => {
     if (num === "D") return "Demo";
