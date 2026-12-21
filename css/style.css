@@ -1227,3 +1227,46 @@ html.lenis, html.lenis body { height: auto; }
   .cs-concepts, .cs-photos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 [hidden] { display: none !important; }
+
+/* ---------- Project page rhythm: one spacing scale, smaller media ---------- */
+/* Sections sit 64px apart on desktop, 48px on tablet, 28px on phones; media sits 32/24/19px from its text. */
+.information { padding: 64px 64px 48px; }
+.project-about { padding: 48px 64px 64px; }
+.cs-intro, .cs-section { padding-top: 64px; }
+.case-study > :last-child { padding-bottom: 64px; }
+.cs-full { margin-top: 32px; gap: 32px; width: 100%; max-width: 1040px; margin-left: auto; margin-right: auto; }
+.cs-img { width: auto; max-width: 100%; max-height: min(72vh, 760px); margin: 0 auto; }
+.cs-screens { width: 100%; max-width: calc(var(--n, 5) * 220px + (var(--n, 5) - 1) * 15px); margin: 0 auto; }
+.cs-fig > figcaption { max-width: 640px; }
+.cs-show { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.cs-show > figcaption { width: 100%; max-width: 640px; text-align: center; font-size: 15px; line-height: 1.4; color: var(--muted); }
+.cs-show > figcaption b { font-weight: 500; color: var(--text); }
+.cs-matrix--5 .cs-mrow { grid-template-columns: minmax(0, 2.6fr) repeat(5, minmax(0, 0.75fr)); }
+.cs-matrix--5 .cs-mhead > span { font-size: 11px; }
+@media (max-width: 1214.98px) {
+  .information { padding: 64px 32px 48px; }
+  .project-about { padding: 48px 32px 64px; }
+}
+@media (max-width: 809px) {
+  .cs-intro, .cs-section { padding-top: 48px; }
+  .case-study > :last-child { padding-bottom: 48px; }
+  .cs-full { margin-top: 24px; gap: 24px; }
+  .cs-matrix--5 .cs-mrow { grid-template-columns: minmax(0, 1.8fr) repeat(5, minmax(0, 0.6fr)); gap: 6px; }
+}
+@media (max-width: 634.98px) {
+  .information { padding: 28px 16px 0; }
+  .project-about { padding: 28px 16px 40px; }
+}
+@media (max-width: 470.98px) {
+  .cs-intro, .cs-section { padding-top: 28px; }
+  .case-study > :last-child { padding-bottom: 29px; }
+  .cs-full { margin-top: 19px; gap: 19px; }
+  .cs-img { max-height: none; }
+  .cs-show { gap: 8px; }
+  .cs-show > figcaption { font-size: 13px; }
+  .cs-matrix--5 .cs-mrow small { display: none; }
+}
+.cs-swatches--4 { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+.cs-swatches--4 .cs-chip { aspect-ratio: 2 / 1; }
+.cs-short { display: none; }
+@media (max-width: 634.98px) { .cs-long { display: none; } .cs-short { display: inline; } .cs-matrix--5 .cs-mhead > span { font-size: 10px; letter-spacing: 0.02em; } }

@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,400;1,400&family=Space+Grotesk:wght@500&family=Space+Mono&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=2026121802">
+  <link rel="stylesheet" href="css/style.css?v=2026122104">
   <script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
 </head>
 <body class="page-project page-goph">
@@ -80,92 +80,122 @@
     <section class="cs-section grid6" id="overview">
       <div class="cs-heading"><p class="muted cs-num">01</p><h2>Overview</h2></div>
       <div class="cs-icon"><svg class="icon" width="15" height="14" viewBox="0 0 15 14" aria-hidden="true"><path class="icon-stroke" d="M1 1v7.5h13L9.5 4 14 8.5 9.5 13"/></svg></div>
-      <div class="cs-body"><p>goph! answers that question in three steps. Maya finds a typeface that feels like her café, tries it on her name, colors and products, and sends it all to her designer in one link.</p></div>
+      <div class="cs-body"><p>goph! is a type specimen that works like a try-on. Maya finds a typeface that feels like her café, sees it on her own cups and sign, and sends everything to her designer in one link.</p></div>
       <div class="cs-full">
-        <div class="cs-screens" style="--n:3"><figure><img src="assets/images/goph-cs/home-done.jpg?v=1" width="440" height="959" loading="lazy" alt="Home: three steps, all done"><figcaption>Home</figcaption></figure><figure><img src="assets/images/goph-cs/story.jpg?v=1" width="440" height="956" loading="lazy" alt="Gopher’s specimen with three quirks on a big G"><figcaption>Specimen</figcaption></figure><figure><img src="assets/images/goph-cs/mockup.jpg?v=1" width="440" height="956" loading="lazy" alt="Corner Café on a coffee cup"><figcaption>Try it on</figcaption></figure></div>
+        <figure class="cs-show"><img class="cs-img" src="assets/images/goph-cs/show-overview.jpg?v=2" width="1840" height="1176" loading="lazy" alt="Three iPhones: Home with all three steps done, Gopher’s specimen, and Corner Café on a coffee cup"><figcaption><b>Find, try, send.</b> Home tracks the three steps, the specimen shows Gopher’s personality, and Try it on puts it on her products.</figcaption></figure>
       </div>
     </section>
     <section class="cs-section grid6" id="problem">
       <div class="cs-heading"><p class="muted cs-num">02</p><h2>The problem</h2></div>
       <div class="cs-icon"><svg class="icon" width="15" height="14" viewBox="0 0 15 14" aria-hidden="true"><path class="icon-stroke" d="M1 1v7.5h13L9.5 4 14 8.5 9.5 13"/></svg></div>
-      <div class="cs-body"><p>Type tools are written for designers. Font sites explain a typeface with terms like x-height and contrast, and almost never show it on a real product. Branding apps do put fonts on products, but type is one dropdown among many.</p><p>Someone like Maya falls in the gap. She can tell when a font feels right, she just has no way to try one on.</p></div>
-      <div class="cs-full">
-        <img class="cs-img" src="assets/images/goph-cs/competitive.jpg?v=1" width="1560" height="1271" loading="lazy" alt="Competitive analysis of Google Fonts, WhatTheFont, Placeit, Looka, Adobe Express, Canva and TryFit">
-      </div>
+      <div class="cs-body"><p>Small business owners pick type all the time, usually without the words for it. Font sites explain a typeface with terms like x-height and contrast, and rarely show it on anything real. Branding apps do put fonts on products, but type is one menu among many, with no help choosing.</p><p>So the people who live with a typeface every day have the hardest time picking one.</p></div>
     </section>
     <section class="cs-section grid6" id="audience">
       <div class="cs-heading"><p class="muted cs-num">03</p><h2>Who it’s for</h2></div>
       <div class="cs-icon"><svg class="icon" width="15" height="14" viewBox="0 0 15 14" aria-hidden="true"><path class="icon-stroke" d="M1 1v7.5h13L9.5 4 14 8.5 9.5 13"/></svg></div>
-      <div class="cs-body"><p>Maya is 32 and runs a cozy neighborhood café that’s getting a new look before its second location opens. She has a great eye and no design training. I pictured her behind the counter before opening, scrolling the app between sips of coffee.</p><p><b>The insight.</b> She doesn’t need to study type. She needs a feel for the typeface’s personality, its weights, and how it looks on her cups and sign. The details can wait for her designer.</p></div>
+      <div class="cs-body"><p>Maya is 32 and runs a cozy neighborhood café that’s getting a new look before its second location opens. She has a great eye and no design training. I pictured her behind the counter before opening, scrolling the app between sips of coffee.</p><p>She wants to feel out a few typefaces, pick the one that fits, and see it on her stuff before she hands things to her freelance designer.</p></div>
       <div class="cs-full">
-        <figure class="cs-quote"><blockquote>The app should feel less like a textbook and more like a virtual try-on for the typeface.</blockquote><figcaption class="muted">The goal I wrote at the start</figcaption></figure>
+        <figure class="cs-quote"><blockquote>The app should feel less like a textbook and more like a virtual try-on for the typeface.</blockquote><figcaption class="muted">The goal I set at the start</figcaption></figure>
       </div>
     </section>
-    <section class="cs-section grid6" id="principles">
-      <div class="cs-heading"><p class="muted cs-num">04</p><h2>Principles</h2></div>
+    <section class="cs-section grid6" id="research">
+      <div class="cs-heading"><p class="muted cs-num">04</p><h2>Research</h2></div>
       <div class="cs-icon"><svg class="icon" width="15" height="14" viewBox="0 0 15 14" aria-hidden="true"><path class="icon-stroke" d="M1 1v7.5h13L9.5 4 14 8.5 9.5 13"/></svg></div>
-      <div class="cs-body"><p>Critique kept coming back to a few ideas, so I turned them into rules every screen had to pass.</p></div>
+      <div class="cs-body"><p>I compared type browsing sites, mockup and branding tools, and a virtual try-on app. Then I swapped the web-only references for the ones closest to Maya: WhatTheFont, Looka and Adobe Express.</p><p>Every tool did part of the job. None of them helped someone understand a typeface and then see it on her own brand.</p></div>
       <div class="cs-full">
+        <figure class="cs-fig">
+          <div class="cs-matrix cs-matrix--5">
+            <div class="cs-mrow cs-mhead"><span>Through Maya’s eyes</span><span><span class="cs-long">Type-focused</span><span class="cs-short">Type</span></span><span><span class="cs-long">Beginner-friendly</span><span class="cs-short">Easy</span></span><span><span class="cs-long">Mobile</span><span class="cs-short">Mobile</span></span><span><span class="cs-long">Product try-on</span><span class="cs-short">Try-on</span></span><span><span class="cs-long">Brand palettes</span><span class="cs-short">Palettes</span></span></div>
+            <div class="cs-mrow"><span>Google Fonts<small>Huge library and a live tester, but nothing on real products</small></span><i class="cs-d cs-d--f" aria-label="Yes"></i><i class="cs-d cs-d--p" aria-label="Partly"></i><i class="cs-d cs-d--n" aria-label="No"></i><i class="cs-d cs-d--n" aria-label="No"></i><i class="cs-d cs-d--n" aria-label="No"></i></div>
+            <div class="cs-mrow"><span>WhatTheFont<small>Names a font you spot, but doesn’t help you choose</small></span><i class="cs-d cs-d--f" aria-label="Yes"></i><i class="cs-d cs-d--p" aria-label="Partly"></i><i class="cs-d cs-d--f" aria-label="Yes"></i><i class="cs-d cs-d--n" aria-label="No"></i><i class="cs-d cs-d--n" aria-label="No"></i></div>
+            <div class="cs-mrow"><span>Placeit<small>Realistic mockups, with fonts as an afterthought</small></span><i class="cs-d cs-d--n" aria-label="No"></i><i class="cs-d cs-d--f" aria-label="Yes"></i><i class="cs-d cs-d--f" aria-label="Yes"></i><i class="cs-d cs-d--f" aria-label="Yes"></i><i class="cs-d cs-d--p" aria-label="Partly"></i></div>
+            <div class="cs-mrow"><span>Looka<small>Picks your type for you instead of explaining it</small></span><i class="cs-d cs-d--p" aria-label="Partly"></i><i class="cs-d cs-d--f" aria-label="Yes"></i><i class="cs-d cs-d--n" aria-label="No"></i><i class="cs-d cs-d--f" aria-label="Yes"></i><i class="cs-d cs-d--f" aria-label="Yes"></i></div>
+            <div class="cs-mrow"><span>Adobe Express<small>The closest: mobile and brand kits, but type is just a menu</small></span><i class="cs-d cs-d--p" aria-label="Partly"></i><i class="cs-d cs-d--f" aria-label="Yes"></i><i class="cs-d cs-d--f" aria-label="Yes"></i><i class="cs-d cs-d--f" aria-label="Yes"></i><i class="cs-d cs-d--f" aria-label="Yes"></i></div>
+            <div class="cs-mrow"><span>Canva<small>Does everything, but won’t help you understand a typeface</small></span><i class="cs-d cs-d--p" aria-label="Partly"></i><i class="cs-d cs-d--f" aria-label="Yes"></i><i class="cs-d cs-d--f" aria-label="Yes"></i><i class="cs-d cs-d--f" aria-label="Yes"></i><i class="cs-d cs-d--f" aria-label="Yes"></i></div>
+            <div class="cs-mrow"><span>TryFit<small>A try-on flow worth borrowing, built for outfits</small></span><i class="cs-d cs-d--n" aria-label="No"></i><i class="cs-d cs-d--f" aria-label="Yes"></i><i class="cs-d cs-d--f" aria-label="Yes"></i><i class="cs-d cs-d--f" aria-label="Yes"></i><i class="cs-d cs-d--n" aria-label="No"></i></div>
+            <div class="cs-mrow cs-mrow--us"><span>goph!<small>Learn one typeface, then try it on your own brand</small></span><i class="cs-d cs-d--us" aria-label="Yes"></i><i class="cs-d cs-d--us" aria-label="Yes"></i><i class="cs-d cs-d--us" aria-label="Yes"></i><i class="cs-d cs-d--us" aria-label="Yes"></i><i class="cs-d cs-d--us" aria-label="Yes"></i></div>
+          </div>
+          <div class="cs-legend"><span><i class="cs-d cs-d--f"></i>Yes</span><span><i class="cs-d cs-d--p"></i>Partly</span><span><i class="cs-d cs-d--n"></i>No</span></div>
+        </figure>
+        <figure class="cs-quote"><blockquote>Maya doesn’t need to study type. She needs a feel for its personality, and to see it on her own things.</blockquote><figcaption class="muted">The insight</figcaption></figure>
+      </div>
+    </section>
+    <section class="cs-section grid6" id="reframe">
+      <div class="cs-heading"><p class="muted cs-num">05</p><h2>Reframe</h2></div>
+      <div class="cs-icon"><svg class="icon" width="15" height="14" viewBox="0 0 15 14" aria-hidden="true"><path class="icon-stroke" d="M1 1v7.5h13L9.5 4 14 8.5 9.5 13"/></svg></div>
+      <div class="cs-body"><p>That insight changed what a specimen could be. I turned it into four rules every screen had to pass.</p></div>
+      <div class="cs-full">
+        <div class="cs-pivot cs-pivot--grid"><div class="cs-prow"><span class="cs-from">A textbook about type</span><span class="cs-arrow">→</span><span class="cs-to">A try-on for a typeface</span></div><div class="cs-prow"><span class="cs-from">Type jargon</span><span class="cs-arrow">→</span><span class="cs-to">Plain words</span></div><div class="cs-prow"><span class="cs-from">A font on a blank page</span><span class="cs-arrow">→</span><span class="cs-to">Her café’s name on a cup</span></div><div class="cs-prow"><span class="cs-from">An AI that knows everything</span><span class="cs-arrow">→</span><span class="cs-to">One that only knows her brand</span></div></div>
         <div class="cs-cards"><div class="cs-card"><span class="muted">01</span><b>One decision per screen</b>If I couldn’t name the one thing Maya does here, the screen did too much.</div><div class="cs-card"><span class="muted">02</span><b>Things you can poke at</b>Personality comes through touch, so every idea about the type gets an affordance.</div><div class="cs-card"><span class="muted">03</span><b>Every color has a job</b>Lime shows where you are and pink means saved. Ink carries the meaning.</div><div class="cs-card"><span class="muted">04</span><b>Plain words</b>No x-height or kerning anywhere Maya will read it.</div></div>
       </div>
     </section>
-    <section class="cs-section grid6" id="concepts">
-      <div class="cs-heading"><p class="muted cs-num">05</p><h2>Early concepts</h2></div>
+    <section class="cs-section grid6" id="process">
+      <div class="cs-heading"><p class="muted cs-num">06</p><h2>Process</h2></div>
       <div class="cs-icon"><svg class="icon" width="15" height="14" viewBox="0 0 15 14" aria-hidden="true"><path class="icon-stroke" d="M1 1v7.5h13L9.5 4 14 8.5 9.5 13"/></svg></div>
-      <div class="cs-body"><p>My first app map had everything: onboarding, a home feed to browse, a specimen with story, characters and pairings, a try-on flow, a profile tab and an AI chat. It read like a type website squeezed onto a phone.</p><p>In critique, Vicki asked what the one decision on Home was, and what the colors meant. My classmates asked a harder one about the AI chat: why would anyone use it over ChatGPT?</p></div>
+      <div class="cs-body"><p>I mapped the content first, then sketched the whole journey as wireframes. The first pass had everything: onboarding, a home feed, a specimen with story, characters and pairings, a try-on flow, a profile tab and an AI chat.</p></div>
       <div class="cs-full">
-        <img class="cs-img" src="assets/images/goph-cs/wireframes.jpg?v=1" width="1540" height="1170" loading="lazy" alt="Nine first-pass screens: home, characters, story, try it on in two steps, credits, Ask Gopher, discover and send to designer">
-        <div class="cs-cols"><div class="cs-pair">
-          <div class="cs-stack"><span class="cs-tag">Before</span><div class="cs-screens" style="--n:1"><img src="assets/images/goph-cs/home-before.jpg?v=1" width="440" height="956" loading="lazy" alt="Before: a home screen full of typefaces to browse"></div></div>
-          <div class="cs-stack"><span class="cs-tag cs-tag--lime">After</span><div class="cs-screens" style="--n:1"><img src="assets/images/goph-cs/home-step2.jpg?v=1" width="440" height="961" loading="lazy" alt="After: Corner Café on step 2 of 3, with progress and one button"></div></div>
-        </div></div>
-        <div class="cs-pivot cs-pivot--grid"><div class="cs-prow"><span class="cs-from">Five tabs</span><span class="cs-arrow">→</span><span class="cs-to">Home, Discover, Test, Profile</span></div><div class="cs-prow"><span class="cs-from">A feed to browse on Home</span><span class="cs-arrow">→</span><span class="cs-to">A checklist that updates as she goes</span></div><div class="cs-prow"><span class="cs-from">A personality slider</span><span class="cs-arrow">→</span><span class="cs-to">Dots on the G to tap</span></div><div class="cs-prow"><span class="cs-from">A general AI chat</span><span class="cs-arrow">→</span><span class="cs-to">GoGo, which only knows her brand</span></div></div>
+        <figure class="cs-fig">
+          <div class="cs-flow">
+            <div class="cs-lane"><p class="cs-lane-title">Find</p><ol><li><b>1</b><span>Discover by mood</span></li><li class="is-key"><b>2</b><span>Gopher’s specimen</span></li><li><b>3</b><span>Characters and weights</span></li></ol></div>
+            <span class="cs-flow-arrow" aria-hidden="true">→</span>
+            <div class="cs-lane"><p class="cs-lane-title">Try it on</p><ol><li><b>4</b><span>Pick a saved typeface</span></li><li class="is-key"><b>5</b><span>Name, weight and palette</span></li><li><b>6</b><span>Cups, boxes, bags and signs</span></li></ol></div>
+            <span class="cs-flow-arrow" aria-hidden="true">→</span>
+            <div class="cs-lane"><p class="cs-lane-title">Send</p><ol><li class="is-key"><b>7</b><span>One package for the designer</span></li><li><b>8</b><span>A note and her email</span></li><li><b>9</b><span>Home checks off the last step</span></li></ol></div>
+          </div>
+          <figcaption>The core flow. Home tracks the three stages, and GoGo is one tap away at each of them.</figcaption>
+        </figure>
+        <figure class="cs-show"><img class="cs-img" src="assets/images/goph-cs/show-wireframes.jpg?v=2" width="1540" height="1170" loading="lazy" alt="Nine first-pass wireframes: home, characters, story, two try-on steps, credits, Ask Gopher, discover and send to designer"><figcaption><b>First wireframes.</b> It read like a type website squeezed onto a phone.</figcaption></figure>
+      </div>
+    </section>
+    <section class="cs-section grid6" id="critique">
+      <div class="cs-heading"><p class="muted cs-num">07</p><h2>What critique changed</h2></div>
+      <div class="cs-icon"><svg class="icon" width="15" height="14" viewBox="0 0 15 14" aria-hidden="true"><path class="icon-stroke" d="M1 1v7.5h13L9.5 4 14 8.5 9.5 13"/></svg></div>
+      <div class="cs-body"><p>Vicki asked what the one decision on Home was, and what each color meant. My classmates asked a harder one about the AI chat: why would anyone use it over ChatGPT?</p><p>So I kept asking what Maya needs to do right now. Four tabs stayed, and Home turned into a short checklist that updates as she goes.</p></div>
+      <div class="cs-full">
+        <figure class="cs-show"><img class="cs-img" src="assets/images/goph-cs/show-home.jpg?v=2" width="1270" height="1246" loading="lazy" alt="Home before critique, a feed of typefaces to browse, next to Home after, a three-step checklist on step 2"></figure>
+        <div class="cs-pivot cs-pivot--grid"><div class="cs-prow"><span class="cs-from">Five tabs</span><span class="cs-arrow">→</span><span class="cs-to">Home, Discover, Test, Profile</span></div><div class="cs-prow"><span class="cs-from">A feed to browse on Home</span><span class="cs-arrow">→</span><span class="cs-to">A checklist that updates as she goes</span></div><div class="cs-prow"><span class="cs-from">A personality slider</span><span class="cs-arrow">→</span><span class="cs-to">Dots on the G to tap</span></div><div class="cs-prow"><span class="cs-from">Café name further down</span><span class="cs-arrow">→</span><span class="cs-to">Café name at the top</span></div></div>
       </div>
     </section>
     <section class="cs-section grid6" id="specimen">
-      <div class="cs-heading"><p class="muted cs-num">06</p><h2>Meet Gopher</h2></div>
+      <div class="cs-heading"><p class="muted cs-num">08</p><h2>Making the type feel alive</h2></div>
       <div class="cs-icon"><svg class="icon" width="15" height="14" viewBox="0 0 15 14" aria-hidden="true"><path class="icon-stroke" d="M1 1v7.5h13L9.5 4 14 8.5 9.5 13"/></svg></div>
-      <div class="cs-body"><p>The personality slider wasn’t intuitive, so I swapped it for things you can poke at. Dots on the G explain the three quirks that make Gopher feel friendly. The weight picker rolls the name over like an odometer, and the bookmark fills with ink when you save.</p></div>
+      <div class="cs-body"><p>My personality slider wasn’t intuitive, so I swapped it for things you can poke at. Dots on the G explain the three quirks that make Gopher feel friendly. The weight picker rolls the name over like an odometer, and the bookmark fills with ink when you save.</p></div>
       <div class="cs-full">
-        <img class="cs-img" src="assets/images/goph-cs/quirks-sheet.jpg?v=1" width="1280" height="514" loading="lazy" alt="Spot the Quirks: the crossbar, the round bowl and the tail">
-        <img class="cs-img" src="assets/images/goph-cs/weights-sheet.jpg?v=1" width="1544" height="596" loading="lazy" alt="The weight picker in eight states, from Hairline to Heavy">
+        <figure class="cs-show"><img class="cs-img" src="assets/images/goph-cs/show-specimen.jpg?v=2" width="1840" height="1176" loading="lazy" alt="Discover with mood chips, the specimen with the round bowl highlighted, and the Characters tab on Bold"><figcaption><b>Discover and the specimen.</b> Moods instead of jargon, then three quirks and eight weights to tap through.</figcaption></figure>
+        <figure class="cs-show"><img class="cs-img" src="assets/images/goph-cs/show-quirks.jpg?v=2" width="1464" height="698" loading="lazy" alt="Spot the Quirks component in three states: crossbar, round bowl and tail"><figcaption><b>Spot the Quirks.</b> One component, three states, each with a plain-language reason it matters for a café.</figcaption></figure>
       </div>
     </section>
-    <section class="cs-section grid6" id="try">
-      <div class="cs-heading"><p class="muted cs-num">07</p><h2>Try it on</h2></div>
+    <section class="cs-section grid6" id="breakdown">
+      <div class="cs-heading"><p class="muted cs-num">09</p><h2>Design breakdown</h2></div>
       <div class="cs-icon"><svg class="icon" width="15" height="14" viewBox="0 0 15 14" aria-hidden="true"><path class="icon-stroke" d="M1 1v7.5h13L9.5 4 14 8.5 9.5 13"/></svg></div>
-      <div class="cs-body"><p>This is where Maya actually decides. She types her café’s name, picks a weight and one of four café palettes, and the color pours across the screen. Then she sees it on cups, pastry boxes, bags and a sign, and sends the whole package to her designer.</p></div>
+      <div class="cs-body"><p>Three moments carry the rest of the experience: trying the typeface on, handing it off, and asking for a second opinion.</p></div>
       <div class="cs-full">
-        <img class="cs-img" src="assets/images/goph-cs/row-test.png?v=1" width="1496" height="1036" loading="lazy" alt="Step 2: Corner Café with four palettes, then the brand on a coffee cup, then the package for her designer">
+        <figure class="cs-show"><img class="cs-img" src="assets/images/goph-cs/show-try.jpg?v=2" width="1840" height="1176" loading="lazy" alt="Step 2 with the Café Awning palette poured in, then Corner Café on a cup and on a sign"><figcaption><b>Try it on.</b> Picking a palette pours it across the screen and rethemes the preview. Then it’s on cups, pastry boxes, bags and a sign.</figcaption></figure>
+        <figure class="cs-show"><img class="cs-img" src="assets/images/goph-cs/show-send.jpg?v=2" width="1840" height="1176" loading="lazy" alt="Send to designer with the typeface, palette and mockups, the Sent confirmation, and Home with every step done"><figcaption><b>Hand it off.</b> One package with the typeface, palette, saved characters and mockups. Home checks off the last step.</figcaption></figure>
+        <figure class="cs-show"><img class="cs-img" src="assets/images/goph-cs/show-gogo.jpg?v=2" width="1270" height="1176" loading="lazy" alt="Ask GoGo answering whether Gopher is too playful, then recommending Bold for the sign with a Use Bold on my sign button"><figcaption><b>Ask GoGo.</b> To answer the ChatGPT question, I made the AI smaller. It only knows Maya’s brand, talks in plain words and gives buttons that act. Every answer ends with: you and your designer make the final call.</figcaption></figure>
       </div>
     </section>
-    <section class="cs-section grid6" id="gogo">
-      <div class="cs-heading"><p class="muted cs-num">08</p><h2>Ask GoGo</h2></div>
+    <section class="cs-section grid6" id="system">
+      <div class="cs-heading"><p class="muted cs-num">10</p><h2>Design system</h2></div>
       <div class="cs-icon"><svg class="icon" width="15" height="14" viewBox="0 0 15 14" aria-hidden="true"><path class="icon-stroke" d="M1 1v7.5h13L9.5 4 14 8.5 9.5 13"/></svg></div>
-      <div class="cs-body"><p>To answer the ChatGPT question, I made the AI smaller. GoGo only knows Maya’s brand, talks in plain words and gives her buttons that act, like Use Bold on my sign. Every answer ends with the same reminder: you and your designer make the final call.</p></div>
+      <div class="cs-body"><p>Blue palettes felt too sophisticated, so I went back to greens and pinks and pulled them way back. The interface is mostly ink and paper, so Maya’s own palette is the loudest color on screen. Gopher carries the headings and SF Pro runs the interface.</p></div>
       <div class="cs-full">
-        <img class="cs-img" src="assets/images/goph-cs/reply-stream.jpg?v=1" width="1034" height="226" loading="lazy" alt="GoGo’s reply streaming in three stages, ending with a Use Bold on my sign button">
-      </div>
-    </section>
-    <section class="cs-section grid6" id="color">
-      <div class="cs-heading"><p class="muted cs-num">09</p><h2>Color with a job</h2></div>
-      <div class="cs-icon"><svg class="icon" width="15" height="14" viewBox="0 0 15 14" aria-hidden="true"><path class="icon-stroke" d="M1 1v7.5h13L9.5 4 14 8.5 9.5 13"/></svg></div>
-      <div class="cs-body"><p>Blue palettes felt too sophisticated, so I went back to greens and pinks and pulled them way back. The interface is mostly ink and paper, so Maya’s own palette is the loudest color on screen. Everything passes WCAG AA.</p></div>
-      <div class="cs-full">
-        <img class="cs-img" src="assets/images/goph-cs/style-colors.jpg?v=1" width="1440" height="1880" loading="lazy" alt="Style guide colors: Zest lime, Bloom pink, Ink and Paper, with contrast pairs">
+        <div class="cs-swatches cs-swatches--4"><div><span class="cs-chip" style="background:#D9EF67"></span><p>Zest</p><p class="muted">#D9EF67 · Where you are</p></div><div><span class="cs-chip" style="background:#FFBDF7"></span><p>Bloom</p><p class="muted">#FFBDF7 · Saved moments</p></div><div><span class="cs-chip" style="background:#1C1A27"></span><p>Ink</p><p class="muted">#1C1A27 · Text and buttons</p></div><div><span class="cs-chip" style="background:#FBFAF7"></span><p>Paper</p><p class="muted">#FBFAF7 · Background</p></div></div>
+        <div class="cs-pivot cs-pivot--grid"><div class="cs-prow"><span>Ink on Zest</span><span class="cs-arrow"></span><span class="cs-to">13.9:1, AAA</span></div><div class="cs-prow"><span>Ink on Bloom</span><span class="cs-arrow"></span><span class="cs-to">11.7:1, AAA</span></div><div class="cs-prow"><span>Zest on Ink</span><span class="cs-arrow"></span><span class="cs-to">13.9:1, AAA</span></div><div class="cs-prow"><span class="cs-from">White on Zest or Bloom</span><span class="cs-arrow"></span><span>Never used</span></div></div>
+        <figure class="cs-show"><img class="cs-img" src="assets/images/goph-cs/show-type.jpg?v=2" width="1390" height="1345" loading="lazy" alt="Type system: Gopher for display and headings, SF Pro for the interface, and the type scale from Display to Caption"></figure>
       </div>
     </section>
     <section class="cs-section grid6" id="significance">
-      <div class="cs-heading"><p class="muted cs-num">10</p><h2>Why it matters</h2></div>
+      <div class="cs-heading"><p class="muted cs-num">11</p><h2>Why it matters</h2></div>
       <div class="cs-icon"><svg class="icon" width="15" height="14" viewBox="0 0 15 14" aria-hidden="true"><path class="icon-stroke" d="M1 1v7.5h13L9.5 4 14 8.5 9.5 13"/></svg></div>
       <div class="cs-body"><p>Most type specimens are made for designers. goph! is made for the person who will see the typeface every morning on her cups and her sign.</p><p>It also changes the handoff. Maya reaches her designer with a typeface, a palette and mockups she already likes, so their first conversation starts further along. And GoGo shows an AI feature that stays in its lane and leaves the decision with the people making it.</p></div>
     </section>
     <section class="cs-section grid6" id="reflection">
-      <div class="cs-heading"><p class="muted cs-num">11</p><h2>Reflection</h2></div>
+      <div class="cs-heading"><p class="muted cs-num">12</p><h2>Reflection</h2></div>
       <div class="cs-icon"><svg class="icon" width="15" height="14" viewBox="0 0 15 14" aria-hidden="true"><path class="icon-stroke" d="M1 1v7.5h13L9.5 4 14 8.5 9.5 13"/></svg></div>
       <div class="cs-body"><p>With more time, I’d give the app its own brand and build out onboarding.</p></div>
       <div class="cs-full">
-        <div class="cs-cards"><div class="cs-card"><span class="muted">01</span><b>Ask what the user is doing right now</b>The project moved me from “how does it look” to “what is Maya trying to do?” Cutting tabs, giving each color one job and making GoGo do less all came from that.</div><div class="cs-card"><span class="muted">02</span><b>Steer the AI with your own eye</b>Claude helped me wire interactions and variables, and it was great at the complex parts. It also made glitches I had to catch myself. Knowing Figma well is what let me keep it on my direction.</div></div>
+        <div class="cs-cards"><div class="cs-card"><span class="muted">01</span><b>Ask what the user is doing right now</b>The project moved me from “how does it look” to “what is Maya trying to do?” Cutting tabs, giving each color one job and making GoGo do less all came from that.</div><div class="cs-card"><span class="muted">02</span><b>Steer the AI with your own eye</b>Claude helped me wire interactions and variables, and it was great at the complex parts. It also made glitches I had to catch myself. Knowing Figma well is what kept it on my direction.</div></div>
         <p class="cs-note muted">AI use: Claude helped wire the prototype and assemble the walkthrough, and checked contrast. The product mockup photos were made with GPT Image. I directed, tested and chose everything.</p>
       </div>
     </section>
@@ -204,6 +234,6 @@
 
   <script src="js/vendor/lenis-1.0.29.min.js"></script>
   <script src="js/main.js?v=2026122102"></script>
-  <script src="js/section-nav.js?v=2026122103"></script>
+  <script src="js/section-nav.js?v=2026122104"></script>
 </body>
 </html>
