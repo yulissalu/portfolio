@@ -41,6 +41,8 @@
     "the brief": "Brief", "what's out there": "Research", "first wireframes": "Wireframes",
     "what critique changed": "Critique", "discover and the specimen": "Specimen", "trying it on": "Try it on",
     "ask gogo": "Ask GoGo", "the style guide": "Style guide",
+    "who it's for": "Audience", "one thing on home": "Critique", "making the type feel alive": "Specimen",
+    "color, again": "Color", "prototyping": "Prototype",
   };
   const labelFor = (title, num) => {
     if (num === "D") return "Demo";

@@ -593,16 +593,19 @@ document.querySelectorAll(".mini-player").forEach((box) => {
   const sound = box.querySelector(".mp-sound");
   const bar = box.querySelector(".mp-bar");
   const fill = box.querySelector(".mp-fill");
-  sound.innerHTML = SPEAKER_OFF;
+  if (sound) sound.innerHTML = SPEAKER_OFF;
   const setSound = (on) => {
+    if (!sound) return;
     video.muted = !on;
     sound.innerHTML = on ? SPEAKER_ON : SPEAKER_OFF;
     sound.setAttribute("aria-pressed", String(on));
     sound.setAttribute("aria-label", on ? "Mute" : "Turn sound on");
     if (video.paused) { const p = video.play(); if (p) p.catch(() => {}); }
   };
-  sound.addEventListener("click", (e) => { e.stopPropagation(); setSound(video.muted); });
-  video.addEventListener("click", () => setSound(video.muted));
+  if (sound) {
+    sound.addEventListener("click", (e) => { e.stopPropagation(); setSound(video.muted); });
+    video.addEventListener("click", () => setSound(video.muted));
+  }
   video.addEventListener("timeupdate", () => {
     const p = video.duration ? video.currentTime / video.duration : 0;
     fill.style.width = (p * 100).toFixed(2) + "%";
