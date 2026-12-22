@@ -46,30 +46,31 @@ import { RenderTarget } from "framer"
   will-change: transform; -webkit-tap-highlight-color: transparent; --half: 4px; }
 /* Each work is a thin pane of glass: the front face carries the work, four
    thin side faces give it its thickness. */
-.pgs-face { position: absolute; inset: 0; transform: translateZ(var(--half)); backface-visibility: hidden; pointer-events: none; }
+/* --vis (1 - fog) fades each face of a distant work toward the page: depth by opacity alone,
+   so nothing needs repainting in the page colour when the theme changes. */
+.pgs-face { position: absolute; inset: 0; transform: translateZ(var(--half)); backface-visibility: hidden; pointer-events: none; opacity: var(--vis, 1); }
 .pgs-back { -webkit-backdrop-filter: blur(12px) saturate(1.3); backdrop-filter: blur(12px) saturate(1.3); }
 .pgs-card img { display: block; width: 100%; height: 100%; object-fit: cover; user-select: none; -webkit-user-drag: none;
   opacity: calc(0.8 + 0.2 * var(--clear, 0)); transition: filter .9s ${EASE}; }
 /* the glass print of the work (WebGL), a little larger than the pane so the halation can spill past its edges */
-.pgs-print { position: absolute; pointer-events: none; opacity: calc(1 - var(--clear, 0)); transform: translateZ(var(--half)); }
+.pgs-print { position: absolute; pointer-events: none; opacity: calc((1 - var(--clear, 0)) * var(--vis, 1)); transform: translateZ(var(--half)); }
 .pgs-card.has-print img { opacity: var(--clear, 0); }
 /* sheen: a soft band of light that slides across the pane as it turns */
 /* Fresnel reflection and specular highlight: stronger the more the slab is
    turned away from you (--fres), the highlight moving with its angle.
    No blend mode: it would flatten the pane's 3D. */
-.pgs-sheen { opacity: calc(var(--fres, .15) * (1 - var(--clear, 0)));
+.pgs-sheen { opacity: calc(var(--fres, .15) * (1 - var(--clear, 0)) * var(--vis, 1));
   background:
     radial-gradient(55% 40% at var(--spec-x, 70%) var(--spec-y, 25%), rgba(255,255,255,.55), rgba(255,255,255,0) 70%),
     linear-gradient(105deg, rgba(255,255,255,0) 30%, rgba(255,255,255,.7) 46%, rgba(255,255,255,.18) 52%, rgba(255,255,255,0) 66%),
     linear-gradient(180deg, rgba(255,255,255,.2), rgba(255,255,255,0) 35%);
   background-size: 100% 100%, 260% 100%, 100% 100%; background-position: 0 0, var(--sheen, 50%) 0, 0 0; }
-.pgs-frost { opacity: calc(1 - var(--clear, 0));
+.pgs-frost { opacity: calc((1 - var(--clear, 0)) * var(--vis, 1));
   background: linear-gradient(115deg, transparent 35%, color-mix(in srgb, var(--pgs-bg) 38%, transparent) 100%),
     linear-gradient(180deg, color-mix(in srgb, #fff 14%, transparent), transparent 40%); }
 .pgs-card.has-print .pgs-frost { display: none; }
-.pgs-fog { background: var(--pgs-bg); opacity: var(--fog, 0); transform: translateZ(calc(var(--half) + .5px)); }
 /* the pane's thickness: glass edges, the pale green-grey of real float glass */
-.pgs-edge { position: absolute; pointer-events: none; backface-visibility: visible; opacity: calc(.95 * (1 - var(--fog, 0))); overflow: hidden;
+.pgs-edge { position: absolute; pointer-events: none; backface-visibility: visible; opacity: calc(.95 * var(--vis, 1)); overflow: hidden;
   background: linear-gradient(var(--d, 90deg), color-mix(in srgb, #6f8682 85%, var(--pgs-bg)), color-mix(in srgb, #b4c6c1 85%, var(--pgs-bg)) 35%,
     color-mix(in srgb, #f1f6f4 90%, var(--pgs-bg)) 58%, color-mix(in srgb, #879c97 85%, var(--pgs-bg))); }
 .pgs-edge canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
@@ -359,9 +360,9 @@ void main(){
       const back = face("pgs-face pgs-back");
       const imgFace = face("pgs-face");
       imgFace.appendChild(img);
-      const frost = face("pgs-face pgs-frost"), sheen = face("pgs-face pgs-sheen"), fog = face("pgs-face pgs-fog");
+      const frost = face("pgs-face pgs-frost"), sheen = face("pgs-face pgs-sheen");
       const edges = { t: face("pgs-edge t"), b: face("pgs-edge b"), l: face("pgs-edge l"), r: face("pgs-edge r") };
-      fig.append(back, imgFace, frost, sheen, fog, edges.t, edges.b, edges.l, edges.r);
+      fig.append(back, imgFace, frost, sheen, edges.t, edges.b, edges.l, edges.r);
       scene.appendChild(fig);
       const ratio = it.w && it.h ? it.w / it.h : 1.3;
       const c = { el: fig, img, it, i, ratio, s: null, hover: 0 };
@@ -448,6 +449,15 @@ void main(){
       root.style.setProperty("--pgs-fg", c.fg);
     };
     applyColors();
+    // Follow a theme switch right away: re-read the colours every frame for a moment after the
+    // page's theme attributes or the system scheme change (covers any colour transition too).
+    let followUntil = 0;
+    const follow = () => { applyColors(); if (performance.now() < followUntil) requestAnimationFrame(follow); };
+    const themeChanged = () => { const run = performance.now() >= followUntil; followUntil = performance.now() + 700; if (run) requestAnimationFrame(follow); };
+    const themeObs = new MutationObserver(themeChanged);
+    [document.documentElement, document.body].forEach((n) => n && themeObs.observe(n, { attributes: true }));
+    const schemeMq = window.matchMedia("(prefers-color-scheme: dark)");
+    if (schemeMq.addEventListener) schemeMq.addEventListener("change", themeChanged);
     const colorTimer = setInterval(applyColors, 800);
 
     // ---- State
@@ -556,7 +566,7 @@ void main(){
         c.el.style.setProperty("--half", `${Math.max(1, cardH * 0.004).toFixed(2)}px`);
         c.el.style.transform = `translate3d(${s.x.toFixed(2)}px, ${s.y.toFixed(2)}px, ${s.z.toFixed(2)}px) rotateY(${s.ry.toFixed(3)}deg) rotateX(${s.rx.toFixed(3)}deg) scale(${s.s.toFixed(4)})`;
         c.el.style.opacity = s.o.toFixed(3);
-        c.el.style.setProperty("--fog", s.fog.toFixed(3));
+        c.el.style.setProperty("--vis", (1 - s.fog).toFixed(3));
         c.el.style.setProperty("--clear", s.clear.toFixed(3));
         // sheen slides with the sheet's turn and place on screen
         c.el.style.setProperty("--sheen", `${(50 + s.ry * 1.6 + (s.x / (W || 1)) * 60).toFixed(1)}%`);
@@ -738,7 +748,7 @@ void main(){
 
     return {
       destroy() {
-        cancelAnimationFrame(raf); cancelAnimationFrame(ringRaf); clearInterval(colorTimer); ro.disconnect();
+        cancelAnimationFrame(raf); cancelAnimationFrame(ringRaf); clearInterval(colorTimer); themeObs.disconnect(); if (schemeMq.removeEventListener) schemeMq.removeEventListener("change", themeChanged); followUntil = 0; ro.disconnect();
         ring.remove();
         window.removeEventListener("scroll", onScroll); window.removeEventListener("keydown", onKey);
         if (mode === "detail" && opts.lock) opts.lock(false);
