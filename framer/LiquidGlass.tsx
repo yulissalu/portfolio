@@ -252,13 +252,50 @@ export default function LiquidGlass(props) {
         if (document.fonts) document.fonts.ready.then(() => (texKey = ""))
         return () => { cancelAnimationFrame(raf); io.disconnect(); canvas.remove() }
     }, [props.target, props.radius, props.bend])
+
+    // Scroll parallax for the card this sits in. Runs on the compositor (CSS scroll-driven
+    // animation) where supported, so it stays smooth on phones; a light rAF fallback otherwise.
+    React.useEffect(() => {
+        const host = ref.current
+        if (!host || !props.parallax || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+        let card = host.parentElement
+        while (card && card !== document.body) {
+            const cs = getComputedStyle(card)
+            if (parseFloat(cs.borderTopLeftRadius) > 0 && cs.overflow !== "visible") break
+            card = card.parentElement
+        }
+        if (!card || card === document.body) return
+        const RANGE = 1000
+        const end = -props.parallax * RANGE
+        if (!document.getElementById("lg-par-kf")) {
+            const st = document.createElement("style")
+            st.id = "lg-par-kf"
+            st.textContent = "@keyframes lgPar { from { translate: 0 0 } to { translate: 0 var(--lg-par-end) } }"
+            document.head.appendChild(st)
+        }
+        card.style.setProperty("--lg-par-end", end + "px")
+        card.style.willChange = "translate"
+        if (window.CSS && CSS.supports("animation-timeline: scroll()")) {
+            card.style.animation = "lgPar linear both"
+            card.style.setProperty("animation-timeline", "scroll(root)")
+            card.style.setProperty("animation-range", `0px ${RANGE}px`)
+            return () => { card.style.animation = ""; card.style.removeProperty("animation-timeline"); card.style.removeProperty("animation-range") }
+        }
+        let pending = false
+        const update = () => { pending = false; card.style.translate = `0 ${(Math.min(scrollY, RANGE) * -props.parallax).toFixed(1)}px` }
+        const req = () => { if (!pending) { pending = true; requestAnimationFrame(update) } }
+        addEventListener("scroll", req, { passive: true })
+        update()
+        return () => { removeEventListener("scroll", req); card.style.translate = "" }
+    }, [props.parallax])
     return <div ref={ref} data-liquid-glass="" style={{ position: "relative", width: "100%", height: "100%", borderRadius: props.radius, overflow: "hidden" }} />
 }
 
-LiquidGlass.defaultProps = { target: "YULISSA LU", radius: 32, bend: 16 }
+LiquidGlass.defaultProps = { target: "YULISSA LU", radius: 32, bend: 16, parallax: 0.15 }
 
 addPropertyControls(LiquidGlass, {
     target: { type: ControlType.String, title: "Text behind", defaultValue: "YULISSA LU" },
     radius: { type: ControlType.Number, title: "Radius", defaultValue: 32, min: 0, max: 80 },
     bend: { type: ControlType.Number, title: "Bend", defaultValue: 16, min: 0, max: 40 },
+    parallax: { type: ControlType.Number, title: "Parallax", defaultValue: 0.15, min: 0, max: 0.5, step: 0.01 },
 })

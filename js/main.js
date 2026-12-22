@@ -644,7 +644,8 @@ document.querySelectorAll(".mini-player").forEach((box) => {
 {
   const card = document.querySelector(".glass-card[data-parallax]");
   const name = document.querySelector(".hero-text .giant-name");
-  if (card && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  const cssParallax = window.CSS && CSS.supports("animation-timeline: scroll()");
+  if (card && !cssParallax && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
     const k = parseFloat(card.dataset.parallax) || 0.12;
     const sheen = card.querySelector(".glass-sheen");
     let pending = false;

@@ -1367,3 +1367,18 @@ html[data-theme="dark"] .glass-sheen::after { opacity: 0.35; }
 .glass-card.has-gl::before { opacity: 0.55; }
 .glass-card.has-gl .glass-sheen { display: none; }
 html[data-theme="dark"] .glass-card.has-gl { box-shadow: 0 22px 50px -10px rgba(0,0,0,0.6); }
+
+/* Hero glass parallax on the compositor (smooth on phones). js/main.js skips its
+   scroll handler when this is supported. */
+@keyframes glassRise { from { translate: 0 0; } to { translate: 0 var(--rise, -70px); } }
+@keyframes nameDrift { from { translate: 0 0; } to { translate: 0 var(--drift, 60px); } }
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .glass-card[data-parallax] { animation: glassRise linear both; animation-timeline: scroll(root); animation-range: 0px 1000px; will-change: translate; }
+    .hero-text .giant-name { animation: nameDrift linear both; animation-timeline: scroll(root); animation-range: 0px 1000px; }
+  }
+}
+@media (max-width: 639px) {
+  .glass-card[data-parallax] { --rise: -140px; }
+  .hero-text .giant-name { --drift: 80px; }
+}
