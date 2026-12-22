@@ -231,22 +231,50 @@ function startPhysics(stage, { sleeping }) {
   // stage, retrying so they don't start overlapping each other or a wall.
   const els = [...stage.querySelectorAll(":scope > .body")];
   const sizes = els.map((el) => { const r = el.getBoundingClientRect(); return { w: r.width, h: r.height }; });
-  const bodies = [];
-  sizes.forEach(({ w, h }) => {
-    let x, y;
-    for (let t = 0; t < P.spawnTries; t++) {
+  const bodies = new Array(sizes.length);
+  const placed = [];
+  const ghosts = new Set();
+  const PILL = 0x0002, GHOST = 0x0004;
+  // Biggest pills first, so the small ones fill the gaps on a small (phone) stage.
+  const order = sizes.map((_, i) => i).sort((a, b) => sizes[b].w * sizes[b].h - sizes[a].w * sizes[a].h);
+  order.forEach((i) => {
+    const { w, h } = sizes[i];
+    const free = (cx, cy) => {
+      const box = { min: { x: cx - w / 2, y: cy - h / 2 }, max: { x: cx + w / 2, y: cy + h / 2 } };
+      return !placed.some((b) => Bounds.overlaps(b.bounds, box));
+    };
+    let x, y, ok = false;
+    for (let t = 0; t < P.spawnTries && !ok; t++) {
       // Framer's component uses random * (stage - pill) as the pill's center,
       // which leans the layout up and to the left. Keep that lean, but clamp
       // so a pill never starts half inside a wall.
       x = Math.min(Math.max(Math.floor(Math.random() * (W - w)), w / 2), W - w / 2);
       y = Math.min(Math.max(Math.floor(Math.random() * (H - h)), h / 2), H - h / 2);
-      const box = { min: { x: x - w / 2, y: y - h / 2 }, max: { x: x + w / 2, y: y + h / 2 } };
-      if (!bodies.some((b) => Bounds.overlaps(b.bounds, box))) break;
+      ok = free(x, y);
     }
-    bodies.push(Bodies.rectangle(x, y, w, h, {
+    // Out of random luck: scan for any free spot.
+    for (let yy = h / 2; !ok && yy <= H - h / 2; yy += 4)
+      for (let xx = w / 2; !ok && xx <= W - w / 2; xx += 6) if (free(xx, yy)) { x = xx; y = yy; ok = true; }
+    // Rounded ends like the pills themselves (a round pill is a circle), so nothing
+    // snags or balances on corners that aren't drawn.
+    const body = Bodies.rectangle(x, y, w, h, {
       density: P.density, friction: P.friction, frictionAir: P.frictionAir, restitution: P.restitution,
-    }));
+      chamfer: { radius: Math.max(0, Math.min(w, h) / 2 - 0.5), quality: 12 },
+      collisionFilter: { category: PILL, mask: 0xffffffff },
+    });
+    // Still no room: it starts as a ghost that only touches the walls and turns solid
+    // once it has drifted clear, instead of popping the others apart.
+    if (!ok) { body.collisionFilter = { category: GHOST, mask: 0x0001, group: 0 }; ghosts.add(body); }
+    bodies[i] = body;
+    placed.push(body);
   });
+  const settleGhosts = () => {
+    ghosts.forEach((g) => {
+      if (bodies.some((b) => b !== g && Matter.Collision.collides(g, b))) return;
+      g.collisionFilter = { category: PILL, mask: 0xffffffff, group: 0 };
+      ghosts.delete(g);
+    });
+  };
   World.add(engine.world, bodies);
 
   // Dragging. Matter's wheel/touch listeners are removed so the page still
@@ -380,6 +408,7 @@ function startPhysics(stage, { sleeping }) {
     if (w2 && h2 && (w2 !== W || h2 !== H)) { W = w2; H = h2; placeWalls(); }
     while (acc >= P.stepMs) { Engine.update(engine, P.stepMs); acc -= P.stepMs; }
     bodies.forEach(contain);
+    if (ghosts.size) settleGhosts();
     render(now);
     requestAnimationFrame(loop);
   };

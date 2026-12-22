@@ -45,20 +45,46 @@ export default function Physics(props) {
             const els = Array.from(stage.children).filter((el) => el.id === "physics-body")
             const sizes = els.map((el) => { const r = el.getBoundingClientRect(); return { w: r.width, h: r.height } })
             const fo = props.frictionOptions || {}, dn = props.densityOptions || {}
-            const bodies = []
-            sizes.forEach(({ w, h }) => {
-                let x = W / 2, y = h / 2
-                for (let t = 0; t < 60; t++) {
+            const bodies = new Array(sizes.length)
+            const placed = []
+            const ghosts = new Set()
+            const PILL = 0x0002, GHOST = 0x0004
+            // biggest pills first, so the small ones fill the gaps on a small (phone) stage
+            const order = sizes.map((_, i) => i).sort((a, b) => sizes[b].w * sizes[b].h - sizes[a].w * sizes[a].h)
+            order.forEach((i) => {
+                const { w, h } = sizes[i]
+                const free = (cx, cy) => {
+                    const box = { min: { x: cx - w / 2, y: cy - h / 2 }, max: { x: cx + w / 2, y: cy + h / 2 } }
+                    return !placed.some((b) => Bounds.overlaps(b.bounds, box))
+                }
+                let x = W / 2, y = h / 2, ok = false
+                for (let t = 0; t < 60 && !ok; t++) {
                     x = Math.min(Math.max(Math.random() * (W - w) + w / 2, w / 2), W - w / 2)
                     y = Math.min(Math.max(Math.random() * (H - h) + h / 2, h / 2), H - h / 2)
-                    const box = { min: { x: x - w / 2 - 2, y: y - h / 2 - 2 }, max: { x: x + w / 2 + 2, y: y + h / 2 + 2 } }
-                    if (!bodies.some((b) => Bounds.overlaps(b.bounds, box))) break
+                    ok = free(x, y)
                 }
-                bodies.push(Bodies.rectangle(x, y, w, h, {
+                // out of random luck: scan for any free spot
+                for (let yy = h / 2; !ok && yy <= H - h / 2; yy += 4)
+                    for (let xx = w / 2; !ok && xx <= W - w / 2; xx += 6) if (free(xx, yy)) { x = xx; y = yy; ok = true }
+                const body = Bodies.rectangle(x, y, w, h, {
                     density: dn.enable === false ? 0.001 : dn.density || 0.001,
                     friction: fo.friction ?? 0.1, frictionAir: fo.frictionAir ?? 0.01, restitution: 0,
-                }))
+                    // rounded ends like the pills (a round pill is a circle): no snagging on corners that aren't drawn
+                    chamfer: { radius: Math.max(0, Math.min(w, h) / 2 - 0.5), quality: 12 },
+                    collisionFilter: { category: PILL, mask: 0xffffffff, group: 0 },
+                })
+                // still no room: start as a ghost that only touches the walls, solid once clear
+                if (!ok) { body.collisionFilter = { category: GHOST, mask: 0x0001, group: 0 }; ghosts.add(body) }
+                bodies[i] = body
+                placed.push(body)
             })
+            const settleGhosts = () => {
+                ghosts.forEach((g) => {
+                    if (bodies.some((b) => b !== g && Matter.Collision.collides(g, b))) return
+                    g.collisionFilter = { category: PILL, mask: 0xffffffff, group: 0 }
+                    ghosts.delete(g)
+                })
+            }
             World.add(engine.world, bodies)
 
             // Dragging. Matter's wheel/touch listeners are removed so the page still scrolls over
@@ -142,6 +168,7 @@ export default function Physics(props) {
                 if (w2 && h2 && (w2 !== W || h2 !== H)) { W = w2; H = h2; placeWalls(); bodies.forEach((b) => Sleeping.set(b, false)) }
                 while (acc >= STEP) { Engine.update(engine, STEP); acc -= STEP }
                 bodies.forEach(contain)
+                if (ghosts.size) settleGhosts()
                 render(now)
                 raf = requestAnimationFrame(loop)
             }
