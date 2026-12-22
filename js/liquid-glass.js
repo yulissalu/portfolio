@@ -210,12 +210,12 @@ void main(){
       const cr = card.getBoundingClientRect();
       const boxEl = opts.boxEl(), textEl = opts.textEl();
       if (!cr.width || !textEl) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, matchMedia("(pointer: coarse)").matches ? 1.5 : 2);
       const W = Math.round(cr.width * dpr), H = Math.round(cr.height * dpr);
       if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
       const br = textRect(textEl);
       if (!br.width) return;
-      const key = [br.width.toFixed(1), br.height.toFixed(1), dpr, getComputedStyle(textEl).font].join("|");
+      const key = [Math.round(br.width), Math.round(br.height), dpr, getComputedStyle(textEl).font].join("|");
       if (key !== texKey) { texKey = key; glass.upload(rasterizeText(textEl, br, dpr), dpr); }
       const bg = parseRGB(pageBg(card.parentElement));
       glass.render({

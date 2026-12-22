@@ -261,11 +261,12 @@ function startPhysics(stage, { sleeping }) {
     mouse.element.removeEventListener(type, mouse[type])
   );
   stage.addEventListener("touchstart", mouse.mousedown, { passive: true });
+  // Passive, so a finger on the hero never holds up page scrolling. The pills have
+  // touch-action: none (css), so dragging one still doesn't scroll the page.
   stage.addEventListener("touchmove", (e) => {
     if (!drag.body) return;
-    e.preventDefault();       // dragging a pill shouldn't also scroll the page
     mouse.mousemove(e);
-  }, { passive: false });
+  }, { passive: true });
   stage.addEventListener("touchend", (e) => { if (drag.body) mouse.mouseup(e); });
   stage.addEventListener("mouseleave", (e) => mouse.mouseup(e));
 
