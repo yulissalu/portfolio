@@ -106,31 +106,33 @@ function pageBg(el) {
 }
 
 // Draw the text element into a canvas, matching CSS text layout (line box, half-leading, letter-spacing, alignment).
-function rasterizeText(textEl, box, dpr) {
+// Where the glyphs actually render on screen, after any CSS/SVG scaling or fit-to-width.
+function textRect(textEl) {
+  const r = document.createRange();
+  r.selectNodeContents(textEl);
+  return r.getBoundingClientRect();
+}
+// Redraw the text into a texture that matches its on-screen box exactly. The font is drawn
+// at its computed size, then scaled so its measured width equals the rendered width, which
+// keeps the texture right even when a breakpoint scales or squeezes the heading.
+function rasterizeText(textEl, rect, dpr) {
   const cs = getComputedStyle(textEl);
-  const fontSize = parseFloat(cs.fontSize);
-  const lineH = cs.lineHeight === "normal" ? fontSize * 1.2 : parseFloat(cs.lineHeight);
-  const ls = cs.letterSpacing === "normal" ? 0 : parseFloat(cs.letterSpacing);
-  const scale = box.scale;
-  const W = Math.max(1, Math.round(box.w * dpr)), H = Math.max(1, Math.round(box.h * dpr));
+  const fontSize = parseFloat(cs.fontSize) || 16;
+  const W = Math.max(1, Math.round(rect.width * dpr)), H = Math.max(1, Math.round(rect.height * dpr));
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
   const ctx = cv.getContext("2d");
-  ctx.scale(dpr * scale, dpr * scale);
   ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${fontSize}px ${cs.fontFamily}`;
+  const ls = cs.letterSpacing === "normal" ? 0 : parseFloat(cs.letterSpacing) || 0;
   if ("letterSpacing" in ctx) ctx.letterSpacing = ls + "px";
   ctx.textBaseline = "alphabetic";
   const text = textEl.textContent.trim();
   const m = ctx.measureText(text);
+  const k = m.width > 0 ? rect.width / m.width : 1;
   const asc = m.fontBoundingBoxAscent ?? fontSize * 0.8, desc = m.fontBoundingBoxDescent ?? fontSize * 0.2;
-  const layoutW = box.w / scale, layoutH = box.h / scale;
-  const lines = Math.max(1, Math.round(layoutH / lineH));
-  const top = (layoutH - lines * lineH) / 2;
-  const baseline = top + (lineH - (asc + desc)) / 2 + asc;
-  let x = 0;
-  if (cs.textAlign === "center") x = (layoutW - m.width) / 2;
-  else if (cs.textAlign === "right" || cs.textAlign === "end") x = layoutW - m.width;
+  ctx.scale(dpr * k, dpr * k);
+  const y0 = (rect.height / k - (asc + desc)) / 2;
   ctx.fillStyle = "#fff";
-  ctx.fillText(text, x, baseline);
+  ctx.fillText(text, 0, y0 + asc);
   return cv;
 }
 // Smooth blur at low cost: draw down to a small canvas (blurred there) and back up.
@@ -199,6 +201,8 @@ function findText(target) {
     for (const el of all) {
         if ((el.textContent || "").trim() !== target) continue
         if (el.closest("[data-liquid-glass]")) continue
+        const r = el.getBoundingClientRect()
+        if (!r.width || !r.height) continue          // skip copies hidden at other breakpoints
         if (!best || best.contains(el)) best = el
     }
     return best
@@ -222,16 +226,17 @@ export default function LiquidGlass(props) {
         const reduced = window.matchMedia("(prefers-reduced-motion: reduce)")
         let texKey = "", textEl = null, raf = 0, visible = true
         const draw = (now) => {
-            if (!textEl || !document.contains(textEl)) { textEl = findText(props.target); texKey = "" }
+            if (!textEl || !document.contains(textEl) || !textEl.getBoundingClientRect().width) { textEl = findText(props.target); texKey = "" }
             const cr = host.getBoundingClientRect()
             if (!cr.width || !textEl) return
             const dpr = Math.min(window.devicePixelRatio || 1, 2)
             const W = Math.round(cr.width * dpr), H = Math.round(cr.height * dpr)
             if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H }
-            const br = textEl.getBoundingClientRect()
+            const br = textRect(textEl)
+            if (!br.width) return
             const cs = getComputedStyle(textEl)
             const key = [br.width.toFixed(1), br.height.toFixed(1), dpr, cs.font, cs.color].join("|")
-            if (key !== texKey) { texKey = key; glass.upload(rasterizeText(textEl, { w: br.width, h: br.height, scale: 1 }, dpr), dpr) }
+            if (key !== texKey) { texKey = key; glass.upload(rasterizeText(textEl, br, dpr), dpr) }
             const bg = parseRGB(pageBg(host.parentElement))
             glass.render({
                 w: cr.width, h: cr.height, dpr, rad: props.radius,
