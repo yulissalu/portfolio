@@ -1382,3 +1382,8 @@ html[data-theme="dark"] .glass-card.has-gl { box-shadow: 0 22px 50px -10px rgba(
   .glass-card[data-parallax] { --rise: -140px; }
   .hero-text .giant-name { --drift: 80px; }
 }
+
+/* Desktop: the glass card sits a touch lower under the name. */
+@media (min-width: 1200px) {
+  .home-about { margin-top: calc(-1 * clamp(8px, calc(19px + 2.4vw), 72px)); }
+}
