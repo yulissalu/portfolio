@@ -53,17 +53,18 @@ float bevel = 1.0 - sqrt(max(0.0, 1.0 - lens * lens));    // circular bevel: gen
 
 // Refraction: slight magnification through the whole body, stronger bend in the rim.
 vec2 q = c + (p - c) * 0.965;
+float sz = clamp(uBend / 16.0, 0.4, 1.0);                 // small cards get gentler optics
 vec2 disp = n * bevel * uBend;
 // Displacement: a slow, fluid warp.
 float t = uTime * 0.35;
 disp += vec2(sin(p.y * 0.021 + t * 1.3) + 0.6 * sin(p.x * 0.013 - t),
-             cos(p.x * 0.017 + t) + 0.6 * cos(p.y * 0.026 + t * 0.8)) * (1.2 + 2.2 * lens);
+             cos(p.x * 0.017 + t) + 0.6 * cos(p.y * 0.026 + t * 0.8)) * (1.2 + 2.2 * lens) * sz;
 
 // Frost: soft under the copy, clear at the rim.
 float frost = mix(0.85, 0.12, lens);
 
 // Chromatic aberration grows toward the rim.
-vec2 ca = n * (0.3 + 2.4 * bevel);
+vec2 ca = n * (0.3 + 2.4 * bevel) * sz;
 float ar = inkAt(q + disp + ca, frost);
 float ag = inkAt(q + disp, frost);
 float ab = inkAt(q + disp - ca, frost);
@@ -181,8 +182,8 @@ function create(canvas) {
       gl.uniform3f(U.uBg, o.bg[0], o.bg[1], o.bg[2]);
       gl.uniform3f(U.uInk, o.ink[0], o.ink[1], o.ink[2]);
       gl.uniform1f(U.uDark, o.dark);
-      gl.uniform1f(U.uEdge, Math.min(40, o.h * 0.3));
-      gl.uniform1f(U.uBend, Math.min(o.bend, o.h * 0.12));
+      gl.uniform1f(U.uEdge, Math.min(40, o.h * 0.3, o.w * 0.06));
+      gl.uniform1f(U.uBend, Math.min(o.bend, o.h * 0.12, o.w * 0.025));
       gl.uniform1f(U.uTime, o.time);
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, sharp); gl.uniform1i(U.uTex, 0);
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, blur); gl.uniform1i(U.uBlur, 1);

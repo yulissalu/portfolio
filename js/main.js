@@ -650,10 +650,11 @@ document.querySelectorAll(".mini-player").forEach((box) => {
     const update = () => {
       pending = false;
       const y = Math.max(0, Math.min(window.scrollY, window.innerHeight * 1.2));
-      const py = -y * k;
+      const phone = window.innerWidth < 640;            // phones scroll less before the card leaves, so rise faster
+      const py = -y * (phone ? k * 2 : k);
       card.style.transform = `translate3d(0, ${py.toFixed(2)}px, 0)`;
       if (sheen) sheen.style.setProperty("--sheen", `${(y * 0.18).toFixed(1)}px`);
-      if (name) name.style.transform = `translate3d(0, ${(y * 0.06).toFixed(2)}px, 0)`;
+      if (name) name.style.transform = `translate3d(0, ${(y * (phone ? 0.08 : 0.06)).toFixed(2)}px, 0)`;
     };
     const req = () => { if (!pending) { pending = true; requestAnimationFrame(update); } };
     addEventListener("scroll", req, { passive: true });
