@@ -1272,7 +1272,7 @@ html.lenis, html.lenis body { height: auto; }
 @media (max-width: 634.98px) { .cs-long { display: none; } .cs-short { display: inline; } .cs-matrix--5 .cs-mhead > span { font-size: 10px; letter-spacing: 0.02em; } }
 
 /* ---------- Home intro: frosted liquid-glass card overlapping the name ---------- */
-.home-about { position: relative; z-index: 2; margin-top: calc(-1 * clamp(20px, calc(43px + 2.4vw), 96px)); }
+.home-about { position: relative; z-index: 2; margin-top: calc(-1 * clamp(8px, calc(31px + 2.4vw), 84px)); }
 .glass-card {
   grid-column: 1 / -1; justify-self: center; position: relative; max-width: 680px;
   padding: 28px 36px; border-radius: 32px; isolation: isolate;
@@ -1325,7 +1325,7 @@ html[data-theme="dark"] .glass-sheen::before { background: radial-gradient(60% 5
 }
 @media (max-width: 1199.98px) { .glass-card { padding: 24px 28px; border-radius: 28px; } }
 @media (max-width: 634.98px) {
-  .home-about { margin-top: -10px; }
+  .home-about { margin-top: 2px; }
   .glass-card { padding: 16px 18px; border-radius: 22px; }
   .glass-card .about-text { text-align: left; }
 }
